@@ -102,6 +102,7 @@ Recipes are written against the template's layout. A site that differs has equiv
 Any change to Astroflare that a site made from it would want comes with a recipe, in the same PR.
 
 - **File name:** `NNNN-short-slug.md`, numbered one past the highest existing recipe. The number is also the order sites apply them in, so a recipe can only require earlier ones.
+- **Dependency upgrades** are named after the version they reach, such as `upgrade-to-astro-7-4`, and each `requires` the previous upgrade of the same package, so sites apply them in order. Name the main package; list the packages that move with it (such as the Cloudflare adapter and wrangler) in the recipe.
 - **One change per recipe.** If a site might want part of a change without the rest, split it.
 - **Append-only.** Once a recipe is on `main`, sites may have applied it, so don't change what it does. Fix mistakes in its wording, but a later change to the same feature gets a new recipe that describes the difference from the earlier one, and `requires` it.
 - **Point at the code; don't paste it.** Name the template files and say what they do and why. Short snippets are fine where the change is a line or two in a file the site has already changed (such as `astro.config.mjs` or a workflow).
