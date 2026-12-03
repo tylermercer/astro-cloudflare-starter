@@ -29,6 +29,16 @@ The `astro.config.mjs` file contains the Astro project configuration. Key things
 - **Fonts**: web fonts are imported with Fontsource in `src/layouts/Base.astro`, and Fontaine (`astro.config.mjs`) generates a size-matched `"<family> fallback"` face for each, so text doesn't shift as fonts load. A font stack kept in a custom property must name the fallback right after the font, e.g. `'Figtree Variable', 'Figtree Variable fallback', system-ui, sans-serif`. For a serif or monospace font, list local fallbacks for it under Fontaine's `fallbacks` option.
 - **Site name**: the name shown in the header and footer is `SITE_NAME` in `src/site.ts`.
 
+## Verifying Work
+
+Before finishing a change, run:
+
+1. `pnpm check`: generates the Worker types (`pnpm types`) and type checks the project with `astro check`.
+2. `pnpm test`: the unit tests.
+3. `pnpm build`: then look at the built HTML in `dist/` for pages the change affects.
+
+Secrets the Worker reads are listed, with placeholder values, in `example.dev.vars`; add new ones there, since `pnpm types` generates the `Env` type from it.
+
 ## Known Gotchas
 
 - **Astro sessions are off** (`session: false` in `astro.config.mjs`), because the Cloudflare adapter's `SESSION` KV binding stops Workers Previews from deploying. To use sessions, turn them back on and give previews their own KV namespace under `previews` in `wrangler.jsonc`.
