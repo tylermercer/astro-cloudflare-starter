@@ -1,5 +1,7 @@
 ---
 import ThemeToggle from "@components/ThemeToggle.astro";
+import { SITE_NAME } from "../site";
+import '@fontsource-variable/figtree';
 import '@styles/index.scss';
 ---
 <!doctype html>
@@ -22,11 +24,27 @@ import '@styles/index.scss';
 		</script>
 	</head>
 	<body>
-		<header class="u-guttered-lg l-cluster">
-			<div style="flex: 1;"><strong>My Styled Site</strong></div>
-			<ThemeToggle />
+		<header class="site-header">
+			<div class="u-guttered-lg l-cluster site-header-inner">
+				<a href="/" class="wordmark">
+					<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 1.5c.6 5.4 3.6 8.9 9.5 10.5-5.9 1.6-8.9 5.1-9.5 10.5-.6-5.4-3.6-8.9-9.5-10.5C8.4 10.4 11.4 6.9 12 1.5Z"/></svg>
+					{SITE_NAME}
+				</a>
+				<ThemeToggle />
+			</div>
 		</header>
-		<slot />
+		<div class="site-content">
+			<slot />
+		</div>
+		<footer class="site-footer">
+			<div class="u-guttered-lg l-cluster site-footer-inner u-muted">
+				<p class="u-step--1">MIT License, on <a href="https://github.com/tylermercer/astro-cloudflare-starter">GitHub</a></p>
+				<p class="u-step--1">
+					Built with <a href="https://astro.build">Astro</a> on <a href="https://workers.cloudflare.com">Cloudflare Workers</a>
+					by <a href="https://tylermercer.net">Tyler Mercer</a>
+				</p>
+			</div>
+		</footer>
 	</body>
 </html>
 
@@ -35,3 +53,61 @@ import '@styles/index.scss';
 	// This makes it easy to see which version of the site is being served
 	logCommitHash();
 </script>
+
+<style lang="scss">
+	body {
+		min-block-size: 100dvh;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.site-content {
+		flex: 1;
+	}
+
+	.site-header {
+		position: sticky;
+		inset-block-start: 0;
+		z-index: 10;
+		background-color: var(--gray-1);
+		border-block-end: 1px solid var(--gray-a6);
+	}
+
+	.site-header-inner {
+		justify-content: space-between;
+		padding-block: var(--space-2xs);
+	}
+
+	.wordmark {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2xs);
+		font-family: var(--font-heading);
+		font-weight: 700;
+		font-size: var(--step-1);
+		letter-spacing: -0.01em;
+		color: var(--gray-12);
+		text-decoration: none;
+
+		svg {
+			color: var(--primary-9);
+		}
+
+		&:hover {
+			color: var(--gray-12);
+		}
+	}
+
+	.site-footer {
+		border-block-start: 1px solid var(--gray-a6);
+		margin-block-start: var(--space-2xl);
+	}
+
+	.site-footer-inner {
+		justify-content: space-between;
+
+		a {
+			color: inherit;
+		}
+	}
+</style>

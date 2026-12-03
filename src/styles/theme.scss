@@ -3,10 +3,6 @@
 @use '../../lib/plugins/sass/radix-ui-colors/radix-color-mixin' as radix;
 
 @layer theme {
-    // Note: To use self-hosted custom fonts, you can use @fontsource-variable
-    // @import '@fontsource-variable/figtree';
-    // @import '@fontsource-variable/rubik';
-
     :root {
         // Dynamic Utopia type and space scales
         $min-width: 320;
@@ -38,19 +34,24 @@
             "useViewportWidth": $use-viewport-width,
         ));
 
-        // Fonts
-        --font-body: Georgia, 'Times New Roman', Times, serif;
-        --font-heading: Arial, Helvetica, sans-serif;
+        // Fonts. Web fonts are imported in src/layouts/Base.astro. Name each one's
+        // "<family> fallback" face right after it: Fontaine (astro.config.mjs) generates it.
+        --font-body: 'Figtree Variable', 'Figtree Variable fallback', system-ui, sans-serif;
+        --font-heading: 'Figtree Variable', 'Figtree Variable fallback', system-ui, sans-serif;
+        --font-mono: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, monospace;
+
+        // There are no radius or shadow tokens: corners are square and surfaces are flat, as on
+        // the sites this template comes from. Separate things with rules and fills instead.
 
         // Line heights
         --lh--2: 2.10;
         --lh--1: 1.80;
         --lh-0: 1.60;
-        --lh-1: 1.30;
-        --lh-2: 1.10;
-        --lh-3: 1;
-        --lh-4: 1;
-        --lh-5: 1;
+        --lh-1: 1.35;
+        --lh-2: 1.2;
+        --lh-3: 1.15;
+        --lh-4: 1.1;
+        --lh-5: 1.05;
     }
 
     // Burnt Orange Theme
