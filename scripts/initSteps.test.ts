@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { execSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   appendAstroflareSection,
@@ -8,6 +10,8 @@ import {
   removeRepoGuard,
   replaceThemeColor,
   stripTemplateOnly,
+  TEMPLATE_MARKED_FILES,
+  TEMPLATE_ONLY_PATHS,
   TEMPLATE_REPO_URL,
   TEMPLATE_THEME_COLOR,
 } from "./initSteps";
@@ -136,5 +140,38 @@ describe("replaceThemeColor", () => {
 
   it("leaves other colors alone", () => {
     expect(replaceThemeColor('fill="#FFF"', "#123ABC")).toBe('fill="#FFF"');
+  });
+});
+
+// These check the template itself. A site made from it no longer has upgrades/ (init.ts deleted
+// it, with the other template-only files), so they're skipped there.
+const root = new URL("../", import.meta.url);
+const isTemplate = existsSync(new URL("upgrades", root));
+
+describe.skipIf(!isTemplate)("template-only files", () => {
+  const isTemplateOnly = (path: string) => TEMPLATE_ONLY_PATHS.some((dir) => path === dir || path.startsWith(`${dir}/`));
+
+  it("lists folders that exist", () => {
+    for (const path of TEMPLATE_ONLY_PATHS) expect(existsSync(new URL(path, root)), path).toBe(true);
+  });
+
+  it("lists every file with template-only markers, so init.ts strips them all", () => {
+    const tracked = execSync("git ls-files", { cwd: root, encoding: "utf-8" }).split("\n").filter(Boolean);
+    const marked = tracked.filter((path) => {
+      if (isTemplateOnly(path) || !/\.(md|astro|ts|mjs|scss|html)$/.test(path)) return false;
+      const lines = readFileSync(new URL(path, root), "utf-8").split("\n");
+      return lines.some((line) => line.trim() === "<!-- template-only:start -->");
+    });
+    expect(marked.sort()).toEqual([...TEMPLATE_MARKED_FILES].sort());
+  });
+
+  it("strips the recipes link, the template's license and its author credit from the layout", () => {
+    const layout = readFileSync(new URL("src/layouts/Base.astro", root), "utf-8");
+    const stripped = stripTemplateOnly(layout);
+    for (const text of ["/recipes/", "MIT License", "tylermercer.net"]) {
+      expect(layout).toContain(text);
+      expect(stripped).not.toContain(text);
+    }
+    expect(stripped).toContain("Built with");
   });
 });
