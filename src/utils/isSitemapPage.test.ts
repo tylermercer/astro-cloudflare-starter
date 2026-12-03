@@ -10,6 +10,7 @@ describe('isSitemapPage', () => {
   it('leaves out unlisted pages and the pages under them', () => {
     expect(isSitemapPage('https://example.com/404')).toBe(false);
     expect(isSitemapPage('https://example.com/404/')).toBe(false);
+    expect(isSitemapPage('https://example.com/offline/')).toBe(false);
   });
 
   it("doesn't leave out pages that only start with the same letters", () => {
