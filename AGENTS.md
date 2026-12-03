@@ -1,5 +1,23 @@
 # Agent Instructions
 
+## Codebase Overview & Directories
+
+- **`src/`**: the Astro site: `components/`, `layouts/`, `pages/`, `styles/`, `utils/`, and `integrations/` (Astro integrations used by `astro.config.mjs`). `src/site.ts` holds the site's name, description and color.
+- **`lib/`**: **git submodule** of utilities shared with other sites (file system caches, Vite and Sass plugins, small helpers).
+- **`scripts/`**: development and CI scripts, such as `worktree.sh` and `prune-assets-cache.ts`.
+- **`tests/`**: the mocks Vitest uses for `astro:*` modules. Unit tests sit next to the code they test, as `*.test.ts`.
+- **`design-docs/`**: designs and plans for features, written before building them.
+- **`DESIGN.md`**: the site's visual design: its look, colors, type and components. Read it before changing how the site looks, and update it when the design changes.
+
+## TypeScript and Code Conventions
+
+- **Use `undefined` instead of `null`** for optional or missing values, in types, interfaces, schemas and helper functions.
+- **No `any`**: explicit `any` and `as any` are disallowed. Use specific types, type-safe parsing, or `unknown` with narrowing.
+
+## Git
+
+- **Never create merge commits.** To bring a branch up to date with `main`, rebase it onto `main` (`git rebase origin/main`) and push with `git push --force-with-lease`. Don't use `git merge`, or `git pull` without `--rebase` or `--ff-only`.
+
 ## tsconfig.json Import Aliases
 
 The `tsconfig.json` file defines import aliases for cleaner and more maintainable import paths. When working with imports, prefer using these aliases:
@@ -26,6 +44,8 @@ The `astro.config.mjs` file contains the Astro project configuration. Key things
 ## Styles and Fonts
 
 - **CSS layers**: styles live in `src/styles/` in the cascade layers declared in `_layers.scss` (`theme`, `base`, `layouts`, `utilities`). Layout classes start with `l-` and utility classes with `u-`; reuse them before writing new CSS.
+- **Avoid `!important`**: override a rule with one that comes later in the source order (or in a later layer) and has at least the same specificity.
+- **Organization**: follow [How I organize my CSS](https://tylermercer.net/posts/software/how-i-organize-my-css/), which this setup is based on.
 - **Fonts**: web fonts are imported with Fontsource in `src/layouts/Base.astro`, and Fontaine (`astro.config.mjs`) generates a size-matched `"<family> fallback"` face for each, so text doesn't shift as fonts load. A font stack kept in a custom property must name the fallback right after the font, e.g. `'Figtree Variable', 'Figtree Variable fallback', system-ui, sans-serif`. For a serif or monospace font, list local fallbacks for it under Fontaine's `fallbacks` option.
 - **Site name, description and color**: `SITE_NAME`, `SITE_DESCRIPTION` and `THEME_COLOR` in `src/site.ts`. Keep `THEME_COLOR` the same as `$themeColor` in `src/styles/theme.scss`.
 

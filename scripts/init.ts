@@ -200,6 +200,8 @@ function printNextSteps() {
   console.log(`coding agent, for example: "Remove the service worker and offline page."`);
   console.log(`To bring in features added to Astroflare later, ask it to follow upgrades/README.md`);
   console.log(`in ${TEMPLATE_REPO_URL}\n`);
+  console.log(`DESIGN.md describes the template's look. When you give the site its own, update it (or`);
+  console.log(`ask your coding agent to), so agents keep new pages consistent with it.\n`);
 }
 
 main().catch((err) => {
