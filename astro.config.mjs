@@ -3,8 +3,10 @@ import cloudflare from "@astrojs/cloudflare";
 import { defineConfig, envField } from 'astro/config';
 import { FontaineTransform } from 'fontaine';
 import { satteri } from '@astrojs/markdown-satteri';
+import sitemap from '@astrojs/sitemap';
 import { generateRadixColorsSassFunctions } from "./lib/plugins/sass/radix-ui-colors/generateRadixColorsSassCustomFunction";
 import { markdownOptions } from './src/markdownOptions.ts';
+import isSitemapPage from './src/utils/isSitemapPage.ts';
 import rawFonts from './lib/plugins/vite/rawFonts.js';
 
 // https://astro.build/config
@@ -21,6 +23,11 @@ export default defineConfig({
     },
   },
   adapter: cloudflare(),
+  integrations: [
+    // Writes sitemap-index.xml, which robots.txt links to. Pages kept out of search engines are
+    // listed in src/utils/isSitemapPage.ts.
+    sitemap({ filter: isSitemapPage }),
+  ],
   // The site doesn't use Astro sessions. Without this, the Cloudflare adapter adds a SESSION KV
   // binding, which Workers Previews (`wrangler preview`) can't deploy because previews don't
   // inherit production bindings. Remove it if you start using sessions, and give previews their
