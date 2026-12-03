@@ -1,6 +1,8 @@
 ---
 import ThemeToggle from "@components/ThemeToggle.astro";
 import formatPageTitle from "@utils/formatPageTitle";
+import { getWebSiteSchema, toJsonLd } from "@utils/schema";
+import type { Thing, WithContext } from "schema-dts";
 import { SITE_DESCRIPTION, SITE_NAME } from "../site";
 import '@fontsource-variable/figtree';
 import '@styles/index.scss';
@@ -18,6 +20,8 @@ interface Props {
 	noindex?: boolean | undefined;
 	/** `article` for posts and other dated content; `website` for everything else. */
 	ogType?: 'website' | 'article' | undefined;
+	/** schema.org structured data for the page (see src/utils/schema.ts), rendered as JSON-LD. */
+	schemas?: WithContext<Thing>[] | undefined;
 }
 
 const {
@@ -27,6 +31,7 @@ const {
 	imageAlt,
 	noindex = false,
 	ogType = 'website',
+	schemas: pageSchemas = [],
 } = Astro.props;
 
 const fullTitle = formatPageTitle(title, SITE_NAME);
@@ -34,6 +39,12 @@ const fullTitle = formatPageTitle(title, SITE_NAME);
 // has no canonical address.
 const canonicalUrl = noindex ? undefined : new URL(Astro.url.pathname, Astro.site);
 const imageUrl = image ? new URL(image, Astro.site) : undefined;
+
+// The home page also says what the site is.
+const isHomePage = Astro.url.pathname === '/';
+const schemas = isHomePage && Astro.site
+	? [getWebSiteSchema({ name: SITE_NAME, description: SITE_DESCRIPTION, site: Astro.site }), ...pageSchemas]
+	: pageSchemas;
 ---
 <!doctype html>
 <html lang="en">
@@ -60,6 +71,7 @@ const imageUrl = image ? new URL(image, Astro.site) : undefined;
 				<meta name="twitter:image:alt" content={imageAlt ?? description} />
 			</>
 		)}
+		{schemas.length > 0 && <script type="application/ld+json" set:html={toJsonLd(schemas)} />}
 		<script is:inline>
 			(function () {
 				const stored = localStorage.getItem('theme');
