@@ -69,6 +69,10 @@ Before opening a pull request, run `pnpm set-pr-demo-path <path>` and commit the
 
 `src/layouts/Base.astro` writes each page's `<title>`, description, canonical link, and Open Graph and Twitter tags for link previews. Pass `title` (the page's own; the site name is added, and the home page leaves it out), `description` (defaults to `SITE_DESCRIPTION`), and for pages with a preview image, `image` and `imageAlt`. Pass `noindex` for pages that shouldn't be in search results, such as the 404 page. Use `ogType="article"` for posts.
 
+## Structured Data (schema.org)
+
+`src/utils/schema.ts` builds schema.org JSON-LD, typed with `schema-dts`. Pass a page's schemas to `Base.astro` through its `schemas` prop; it renders them in one `<script type="application/ld+json">` and adds the `WebSite` schema on the home page. The helpers take the site's URL (`Astro.site`) and make every URL absolute; serialize with `toJsonLd`, which escapes `<`.
+
 ## Utility Functions (src/utils)
 
 The `src/utils` directory contains various helper and utility functions, with each function typically residing in its own TypeScript file.
