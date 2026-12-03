@@ -19,6 +19,10 @@ The `astro.config.mjs` file contains the Astro project configuration. Key things
 - **Markdown**: A custom `remark-emdash` plugin is used to turn triple-hyphens into emdashes.
 - **Vite Configuration**: Includes settings for raw font loading (used for OG images), and SSR external dependencies (to allow OG image generation at build time)
 
+## Secrets
+
+- **Don't read env files**: `.env*` and `.dev.vars` hold secrets, and `.claude/settings.json` denies reading them. To find out which variables exist, read the code that uses them, not the files.
+
 ## Styles and Fonts
 
 - **CSS layers**: styles live in `src/styles/` in the cascade layers declared in `_layers.scss` (`theme`, `base`, `layouts`, `utilities`). Layout classes start with `l-` and utility classes with `u-`; reuse them before writing new CSS.
