@@ -192,17 +192,18 @@ Each recipe is built on its own branch, stacked on the one before. At the bottom
 | `0012-pr-deploy-duration` | 1 |
 | `0013-pr-demo-path` | 3 |
 | `0014-prune-assets-cache` | 4 |
-| `0015-satteri-markdown` | 5 |
-| `0016-page-metadata` | 7 |
-| `0017-theme-color-meta` | 7 |
-| `0018-structured-data` | 6 |
-| `0019-robots-ai-crawlers` | 8 |
-| `0020-pwa-icons-manifest` | 8 |
-| `0021-sitemap` | 8 |
-| `0022-dev-hostname` | 10 |
-| `0023-service-worker-offline` | 12 |
-| `0024-worktree-script` | 13 |
-| `0025-agents-md-conventions` | 16 |
+| `0015-upgrade-to-astro-7-4` | (needed by Sätteri) |
+| `0016-satteri-markdown` | 5 |
+| `0017-page-metadata` | 7 |
+| `0018-theme-color-meta` | 7 |
+| `0019-structured-data` | 6 |
+| `0020-robots-ai-crawlers` | 8 |
+| `0021-pwa-icons-manifest` | 8 |
+| `0022-sitemap` | 8 |
+| `0023-dev-hostname` | 10 |
+| `0024-service-worker-offline` | 12 |
+| `0025-worktree-script` | 13 |
+| `0026-agents-md-conventions` | 16 |
 
 Left for later: `agent-build` (no content collection yet), and the optional features (keeping a site out of search engines, saving every page offline, serving only on a custom domain).
 

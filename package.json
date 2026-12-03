@@ -15,11 +15,11 @@
     "prune-assets-cache": "tsx scripts/prune-assets-cache.ts"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.2.4",
-    "@astrojs/markdown-remark": "^7.2.4",
+    "@astrojs/cloudflare": "^14.4.10",
+    "@astrojs/markdown-remark": "^7.3.10",
     "@fontsource-variable/figtree": "^5.3.0",
     "@radix-ui/colors": "^3.0.0",
-    "astro": "^7.2.6",
+    "astro": "^7.4.14",
     "bezier-easing": "^2.1.0",
     "colorjs.io": "^0.5.2",
     "immutable": "^5.1.4",
@@ -40,6 +40,6 @@
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^4.1.11",
-    "wrangler": "^4.125.0"
+    "wrangler": "^4.170.0"
   }
 }
