@@ -14,6 +14,7 @@
 
 <script>
     import nextThemeOverride, { type Theme } from '@utils/nextThemeOverride';
+    import syncThemeColorMeta from '@utils/syncThemeColorMeta';
 
     // Must match the key in the inline script in Base.astro, which applies the theme before
     // first paint.
@@ -30,6 +31,7 @@
         } else {
             document.documentElement.removeAttribute('data-theme');
         }
+        syncThemeColorMeta();
     }
 
     function handleToggleClick() {
