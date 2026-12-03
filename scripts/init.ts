@@ -22,7 +22,7 @@ async function checkDependencies() {
 
   try {
     await $`gh --version`.quiet();
-    const authStatus = await $`gh auth status`.quiet();
+    await $`gh auth status`.quiet();
   } catch (e) {
     throw new Error("GitHub CLI (gh) is not installed or not authenticated. Please run 'brew install gh' and 'gh auth login'.");
   }
