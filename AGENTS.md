@@ -27,7 +27,7 @@ The `astro.config.mjs` file contains the Astro project configuration. Key things
 
 - **CSS layers**: styles live in `src/styles/` in the cascade layers declared in `_layers.scss` (`theme`, `base`, `layouts`, `utilities`). Layout classes start with `l-` and utility classes with `u-`; reuse them before writing new CSS.
 - **Fonts**: web fonts are imported with Fontsource in `src/layouts/Base.astro`, and Fontaine (`astro.config.mjs`) generates a size-matched `"<family> fallback"` face for each, so text doesn't shift as fonts load. A font stack kept in a custom property must name the fallback right after the font, e.g. `'Figtree Variable', 'Figtree Variable fallback', system-ui, sans-serif`. For a serif or monospace font, list local fallbacks for it under Fontaine's `fallbacks` option.
-- **Site name**: the name shown in the header and footer is `SITE_NAME` in `src/site.ts`.
+- **Site name and description**: `SITE_NAME` and `SITE_DESCRIPTION` in `src/site.ts`.
 
 ## Verifying Work
 
@@ -64,6 +64,10 @@ Before opening a pull request, run `pnpm set-pr-demo-path <path>` and commit the
 - **Sätteri tests need the `node` environment**: Sätteri's buffers don't work across jsdom's realm, so put `// @vitest-environment node` at the top of tests that call Sätteri.
 - **Cloning Sätteri nodes**: Sätteri nodes hold references `structuredClone` can't copy; deep-clone them with `JSON.parse(JSON.stringify(node))`.
 - **Astro sessions are off** (`session: false` in `astro.config.mjs`), because the Cloudflare adapter's `SESSION` KV binding stops Workers Previews from deploying. To use sessions, turn them back on and give previews their own KV namespace under `previews` in `wrangler.jsonc`.
+
+## Page Metadata
+
+`src/layouts/Base.astro` writes each page's `<title>`, description, canonical link, and Open Graph and Twitter tags for link previews. Pass `title` (the page's own; the site name is added, and the home page leaves it out), `description` (defaults to `SITE_DESCRIPTION`), and for pages with a preview image, `image` and `imageAlt`. Pass `noindex` for pages that shouldn't be in search results, such as the 404 page. Use `ogType="article"` for posts.
 
 ## Utility Functions (src/utils)
 

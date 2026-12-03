@@ -48,6 +48,9 @@ async function main() {
   const siteName = prompt("Enter your site's display name (e.g. My Recipes):");
   if (!siteName) throw new Error("Site name is required.");
 
+  const siteDescription = prompt("Describe the site in one sentence (for search results and link previews):");
+  if (!siteDescription) throw new Error("Site description is required.");
+
   const cfSubdomain = prompt("Enter your Cloudflare Workers subdomain:", "tmercer");
   if (!cfSubdomain) throw new Error("Cloudflare subdomain is required.");
 
@@ -84,9 +87,14 @@ async function main() {
   try {
     const sitePath = "./src/site.ts";
     const siteContent = readFileSync(sitePath, "utf-8");
-    writeFileSync(sitePath, siteContent.replace(/SITE_NAME = ".*";/, `SITE_NAME = ${JSON.stringify(siteName)};`));
+    writeFileSync(
+      sitePath,
+      siteContent
+        .replace(/SITE_NAME = ".*";/, `SITE_NAME = ${JSON.stringify(siteName)};`)
+        .replace(/SITE_DESCRIPTION = ".*";/, `SITE_DESCRIPTION = ${JSON.stringify(siteDescription)};`),
+    );
   } catch (e) {
-    console.warn(`Could not update the site name in src/site.ts, skipping...`);
+    console.warn(`Could not update the site name and description in src/site.ts, skipping...`);
   }
 
   // Update theme color
