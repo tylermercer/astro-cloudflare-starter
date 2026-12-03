@@ -2,6 +2,12 @@
 
 Several sites started from this starter and have since picked up improvements that any site built from Astroflare would want. This doc lists them, names the best project to copy each one from, and says what porting involves. Site-specific features (comments, newsletters, Readwise, blogcast, i18n, Turnstile, D1, recipe import, scripture data) are left out.
 
+**Status (2026-12-03):** every item except `agent-build` is built, one upgrade recipe per branch (`recipes/0001-*` to `recipes/0026-*`; see the planned recipes table in `2026-12-03-upgrade-recipes.md`). Where the build differs from this list:
+
+- **Sätteri (item 5):** the template uses Sätteri's own smart punctuation (`--` becomes an en dash, `---` an em dash) rather than the personal website's `em-dashes` plugin; recipe `0016` gives the plugin to sites whose content uses `--` for an em dash. It needed Astro 7.4 first, which is recipe `0015`.
+- **Dev hostname (item 10):** `vite.server.hostname`, as the personal website and Scriptures of the Chosen set it, isn't a Vite option and does nothing; `*.localhost` works without it. Astro's `server.host` would bind to the name and fail where the resolver doesn't know `*.localhost`. The template instead prints the named address from a small integration (recipe `0023`).
+- **`wrangler types`:** generated without the Workers runtime types (`--include-runtime=false`), whose globals break DOM code such as `element.append()` (recipe `0007`).
+
 Paths are prefixed with the sibling repo they're in:
 
 | Prefix | Repo |
