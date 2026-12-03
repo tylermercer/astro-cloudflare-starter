@@ -59,3 +59,6 @@ The site uses [Figtree](https://fonts.google.com/specimen/Figtree), self-hosted 
 
 **To change the font:** install another Fontsource package, import it in `src/layouts/Base.astro`, and update `--font-body` and `--font-heading` in `src/styles/theme.scss`, keeping the `"<family> fallback"` entry after each font.
 
+### A dev address of its own
+
+`pnpm dev` prints an address like `http://astroflare.localhost:4321/` as well as `localhost`. Browsers send any `*.localhost` name to your machine, and keep each name's cookies and storage separate, so this site's don't mix with those of other projects you run on the same port.
