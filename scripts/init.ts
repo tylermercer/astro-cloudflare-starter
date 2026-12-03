@@ -6,6 +6,7 @@ import {
   createManifest,
   openCommand,
   recipeIds,
+  replaceThemeColor,
   stripTemplateOnly,
   TEMPLATE_REPO_URL,
 } from "./initSteps";
@@ -104,6 +105,16 @@ async function main() {
     writeFileSync(themePath, themeContent.replace(/\$themeColor:\s*#[0-9a-fA-F]{3,6};/, `$themeColor: ${themeColor};`));
   } catch (e) {
     console.warn(`Could not update theme color in src/styles/theme.scss, skipping...`);
+  }
+
+  // Color the favicon and the manifest to match, and generate the icons from the favicon.
+  try {
+    for (const path of ["./src/site.ts", "./public/favicon.svg"]) {
+      writeFileSync(path, replaceThemeColor(readFileSync(path, "utf-8"), themeColor));
+    }
+    await $`pnpm generate-pwa-assets`.quiet();
+  } catch (e) {
+    console.warn(`Could not recolor the icons; change the color in public/favicon.svg and run pnpm generate-pwa-assets.`);
   }
 
   // Remove what only matters while maintaining the template, and record which upgrade recipes

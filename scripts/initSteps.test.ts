@@ -6,8 +6,10 @@ import {
   openCommand,
   recipeIds,
   removeRepoGuard,
+  replaceThemeColor,
   stripTemplateOnly,
   TEMPLATE_REPO_URL,
+  TEMPLATE_THEME_COLOR,
 } from "./initSteps";
 
 describe("stripTemplateOnly", () => {
@@ -124,5 +126,15 @@ describe("removeRepoGuard", () => {
 
   it("leaves a workflow without the guard unchanged", () => {
     expect(removeRepoGuard("jobs:\n  build:\n")).toBe("jobs:\n  build:\n");
+  });
+});
+
+describe("replaceThemeColor", () => {
+  it("replaces the template's color in any case", () => {
+    expect(replaceThemeColor(`fill="${TEMPLATE_THEME_COLOR}" "#cc5500"`, "#123ABC")).toBe('fill="#123ABC" "#123ABC"');
+  });
+
+  it("leaves other colors alone", () => {
+    expect(replaceThemeColor('fill="#FFF"', "#123ABC")).toBe('fill="#FFF"');
   });
 });

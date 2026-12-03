@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "set-pr-demo-path": "bash scripts/set-pr-demo-path.sh",
-    "prune-assets-cache": "tsx scripts/prune-assets-cache.ts"
+    "prune-assets-cache": "tsx scripts/prune-assets-cache.ts",
+    "generate-pwa-assets": "pwa-assets-generator"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.10",
@@ -34,6 +35,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@types/bun": "^1.4.5",
+    "@vite-pwa/assets-generator": "^2.0.0",
     "@vitest/coverage-v8": "^4.1.11",
     "fontaine": "^1.1.0",
     "jsdom": "^30.0.1",

@@ -3,3 +3,10 @@ export const SITE_NAME = "Astroflare";
 
 /** The description pages use when they don't give their own, for search results and link previews. */
 export const SITE_DESCRIPTION = "An opinionated starter for Astro sites on Cloudflare Workers.";
+
+/**
+ * The site's brand color, for the web app manifest and the background of the generated icons
+ * (pwa-assets.config.ts). Keep it the same as `$themeColor` in `src/styles/theme.scss` and the
+ * square in `public/favicon.svg`; `scripts/init.ts` sets all three.
+ */
+export const THEME_COLOR = "#CC5500";

@@ -27,7 +27,7 @@ The `astro.config.mjs` file contains the Astro project configuration. Key things
 
 - **CSS layers**: styles live in `src/styles/` in the cascade layers declared in `_layers.scss` (`theme`, `base`, `layouts`, `utilities`). Layout classes start with `l-` and utility classes with `u-`; reuse them before writing new CSS.
 - **Fonts**: web fonts are imported with Fontsource in `src/layouts/Base.astro`, and Fontaine (`astro.config.mjs`) generates a size-matched `"<family> fallback"` face for each, so text doesn't shift as fonts load. A font stack kept in a custom property must name the fallback right after the font, e.g. `'Figtree Variable', 'Figtree Variable fallback', system-ui, sans-serif`. For a serif or monospace font, list local fallbacks for it under Fontaine's `fallbacks` option.
-- **Site name and description**: `SITE_NAME` and `SITE_DESCRIPTION` in `src/site.ts`.
+- **Site name, description and color**: `SITE_NAME`, `SITE_DESCRIPTION` and `THEME_COLOR` in `src/site.ts`. Keep `THEME_COLOR` the same as `$themeColor` in `src/styles/theme.scss`.
 
 ## Verifying Work
 
@@ -72,6 +72,10 @@ Before opening a pull request, run `pnpm set-pr-demo-path <path>` and commit the
 ## Structured Data (schema.org)
 
 `src/utils/schema.ts` builds schema.org JSON-LD, typed with `schema-dts`. Pass a page's schemas to `Base.astro` through its `schemas` prop; it renders them in one `<script type="application/ld+json">` and adds the `WebSite` schema on the home page. The helpers take the site's URL (`Astro.site`) and make every URL absolute; serialize with `toJsonLd`, which escapes `<`.
+
+## PWA Icons (pwa-assets.config.ts)
+
+`favicon.ico`, the web app manifest's icons (`pwa-*.png`, `maskable-icon-512x512.png`) and `apple-touch-icon-180x180.png` in `public/` are generated from `public/favicon.svg` by `@vite-pwa/assets-generator`. After changing the SVG, run `pnpm generate-pwa-assets` and commit the results. The manifest is `src/pages/site.webmanifest.ts`, built from `src/site.ts`; `THEME_COLOR` there colors it and the icons' backgrounds.
 
 ## Utility Functions (src/utils)
 
