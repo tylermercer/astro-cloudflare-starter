@@ -77,6 +77,10 @@ Before opening a pull request, run `pnpm set-pr-demo-path <path>` and commit the
 
 `favicon.ico`, the web app manifest's icons (`pwa-*.png`, `maskable-icon-512x512.png`) and `apple-touch-icon-180x180.png` in `public/` are generated from `public/favicon.svg` by `@vite-pwa/assets-generator`. After changing the SVG, run `pnpm generate-pwa-assets` and commit the results. The manifest is `src/pages/site.webmanifest.ts`, built from `src/site.ts`; `THEME_COLOR` there colors it and the icons' backgrounds.
 
+## Offline Reading (Service Worker)
+
+`src/service-worker.ts` is bundled to `/sw.js` by `src/integrations/serviceWorker.ts` after each build, and registered by `Base.astro` everywhere except local development (where it would serve stale Vite bundles). Pages are network first and kept for offline reading; `/_astro/` files are cache first; anything else on the site is network first. Its routing decisions are in `src/utils/serviceWorkerRouting.ts`, with tests: change them there. When the network is down, a page that isn't cached gets `src/pages/offline.astro`, which lists the cached pages. To throw away every cache, bump the versions in `CACHE_NAMES`. Server-rendered routes under `/api/` are never cached; add other live routes to `cacheStrategyFor`.
+
 ## Utility Functions (src/utils)
 
 The `src/utils` directory contains various helper and utility functions, with each function typically residing in its own TypeScript file.

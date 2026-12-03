@@ -8,6 +8,7 @@ import { generateRadixColorsSassFunctions } from "./lib/plugins/sass/radix-ui-co
 import { markdownOptions } from './src/markdownOptions.ts';
 import isSitemapPage from './src/utils/isSitemapPage.ts';
 import devHostname from './src/integrations/devHostname.ts';
+import serviceWorker from './src/integrations/serviceWorker.ts';
 import rawFonts from './lib/plugins/vite/rawFonts.js';
 
 // https://astro.build/config
@@ -31,6 +32,8 @@ export default defineConfig({
     // Prints the dev server's address as astroflare.localhost, so this site's cookies and storage
     // don't mix with other projects'.
     devHostname('astroflare'),
+    // Builds the service worker (src/service-worker.ts), which keeps pages for offline reading.
+    serviceWorker({ src: './src/service-worker.ts' }),
   ],
   // The site doesn't use Astro sessions. Without this, the Cloudflare adapter adds a SESSION KV
   // binding, which Workers Previews (`wrangler preview`) can't deploy because previews don't

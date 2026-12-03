@@ -2,6 +2,7 @@
 import ThemeToggle from "@components/ThemeToggle.astro";
 import formatPageTitle from "@utils/formatPageTitle";
 import { getWebSiteSchema, toJsonLd } from "@utils/schema";
+import { isLocalDev } from "@utils/env";
 import type { Thing, WithContext } from "schema-dts";
 import { SITE_DESCRIPTION, SITE_NAME } from "../site";
 import '@fontsource-variable/figtree';
@@ -110,6 +111,33 @@ const schemas = isHomePage && Astro.site
 				</p>
 			</div>
 		</footer>
+		{
+			isLocalDev ? (
+				// In development the worker would cache Vite's bundles and serve stale copies after a
+				// rebuild, so don't register it, and clear out any worker and caches left over from a
+				// production build served at this address.
+				<script is:inline>
+					if ("serviceWorker" in navigator) {
+						navigator.serviceWorker.getRegistrations().then(function (registrations) {
+							registrations.forEach(function (registration) { registration.unregister(); });
+						});
+						if ("caches" in window) {
+							caches.keys().then(function (keys) { keys.forEach(function (key) { caches.delete(key); }); });
+						}
+					}
+				</script>
+			) : (
+				// Offline reading (src/service-worker.ts). Pages are network first, so a new worker
+				// taking over doesn't need a reload.
+				<script is:inline>
+					if ("serviceWorker" in navigator) {
+						window.addEventListener("load", function () {
+							navigator.serviceWorker.register("/sw.js");
+						});
+					}
+				</script>
+			)
+		}
 	</body>
 </html>
 

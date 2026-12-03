@@ -62,3 +62,9 @@ The site uses [Figtree](https://fonts.google.com/specimen/Figtree), self-hosted 
 ### A dev address of its own
 
 `pnpm dev` prints an address like `http://astroflare.localhost:4321/` as well as `localhost`. Browsers send any `*.localhost` name to your machine, and keep each name's cookies and storage separate, so this site's don't mix with those of other projects you run on the same port.
+
+### Offline reading
+
+A service worker (`src/service-worker.ts`) keeps every page a reader opens, so it still opens without a connection, and shows an offline page listing those pages when a page isn't saved. It's off in `pnpm dev`.
+
+**To remove:** delete `src/service-worker.ts`, `src/integrations/serviceWorker.ts`, `src/utils/serviceWorkerRouting.ts` (and its test) and `src/pages/offline.astro`; remove the integration from `astro.config.mjs` and `/offline` from `src/utils/isSitemapPage.ts`; and in `src/layouts/Base.astro`, keep only the script that unregisters the worker, outside the `isLocalDev` check, so readers' browsers drop it.
