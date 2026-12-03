@@ -46,3 +46,13 @@ This project uses [Vitest](https://vitest.dev/) for unit testing utility functio
   - Always write unit tests when creating new utility functions or modifying existing ones in `src/utils/` or helper modules.
   - Mock browser APIs (like `window.location` or `localStorage`) cleanly using Vitest utilities (`vi.fn()`, `vi.spyOn()`) and reset mocks after tests.
   - Maintain thorough test coverage for edge cases, null/undefined inputs, and environment variable states.
+
+<!-- template-only:start -->
+## Maintaining the template
+
+This repo is the Astroflare template. `scripts/init.ts` removes this section, the `upgrades/` folder and the template's `design-docs/` when someone makes a site from it, so put anything that only matters while working on the template inside `<!-- template-only:start -->` and `<!-- template-only:end -->` markers like the ones around this section.
+
+- **Upgrade recipes:** sites made from the template are copies, so they only get later features through the recipes in `upgrades/`. Any change that a site made from the template would want comes with a recipe in the same PR. `upgrades/README.md` says how to write one; `upgrades/recipes.test.ts` checks their numbering, frontmatter and sections.
+- **Recipes are append-only:** once a recipe is on `main`, sites may have applied it. Don't change what it does; describe a later change to the same feature in a new recipe that `requires` the old one.
+- **`init.ts`:** if a change renames something `init.ts` customizes (the project name `astroflare`, the `tmercer` Workers subdomain, the theme color) or moves one of the files it edits, update `init.ts` to match. Its file changes live in `scripts/initSteps.ts`, which has tests.
+<!-- template-only:end -->

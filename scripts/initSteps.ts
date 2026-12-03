@@ -1,0 +1,90 @@
+/**
+ * The file changes `init.ts` makes when a new site is created from the template, kept apart from
+ * its prompts and shell commands so they can be unit tested.
+ */
+
+export const TEMPLATE_REPO_URL = "https://github.com/tylermercer/astro-cloudflare-starter";
+
+const START_MARKER = "<!-- template-only:start -->";
+const END_MARKER = "<!-- template-only:end -->";
+
+/**
+ * Removes every block between a `<!-- template-only:start -->` line and a
+ * `<!-- template-only:end -->` line, markers included, along with the blank lines right after each
+ * block, so that text which only matters while maintaining the template doesn't end up in a site
+ * made from it. A marker counts only when it's alone on its line, so text can mention the markers.
+ *
+ * Throws if the markers aren't paired, rather than guessing what to remove.
+ */
+export function stripTemplateOnly(text: string): string {
+  const kept: string[] = [];
+  let inBlock = false;
+  let skipBlankLines = false;
+
+  const endsWithNewline = text.endsWith("\n");
+  const lines = (endsWithNewline ? text.slice(0, -1) : text).split("\n");
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed === START_MARKER) {
+      if (inBlock) throw new Error(`Found ${START_MARKER} inside another template-only block.`);
+      inBlock = true;
+    } else if (trimmed === END_MARKER) {
+      if (!inBlock) throw new Error(`Found ${END_MARKER} without a ${START_MARKER} before it.`);
+      inBlock = false;
+      skipBlankLines = true;
+    } else if (!inBlock) {
+      if (skipBlankLines && trimmed === "") continue;
+      skipBlankLines = false;
+      kept.push(line);
+    }
+  }
+
+  if (inBlock) throw new Error(`Found ${START_MARKER} without a ${END_MARKER} after it.`);
+  return kept.join("\n") + (endsWithNewline ? "\n" : "");
+}
+
+/** The recipe ids (`0001-some-slug`) among the file names in `upgrades/`, in number order. */
+export function recipeIds(fileNames: string[]): string[] {
+  return fileNames
+    .filter((name) => /^\d{4}-[a-z0-9-]+\.md$/.test(name))
+    .map((name) => name.replace(/\.md$/, ""))
+    .sort();
+}
+
+export interface AstroflareManifest {
+  template: string;
+  recipes: Record<string, "applied" | "applied-differently" | "declined">;
+}
+
+/**
+ * The `astroflare.json` for a new site: it starts with every feature in the template, so every
+ * recipe is applied.
+ */
+export function createManifest(ids: string[]): AstroflareManifest {
+  return {
+    template: TEMPLATE_REPO_URL,
+    recipes: Object.fromEntries(ids.map((id) => [id, "applied" as const])),
+  };
+}
+
+/** The section `init.ts` adds to a new site's AGENTS.md, saying where the site came from. */
+export const ASTROFLARE_AGENTS_SECTION = `## Astroflare
+
+This site was made from the [Astroflare](${TEMPLATE_REPO_URL}) template. \`astroflare.json\` records which of the template's upgrade recipes the site has.
+
+- **To bring in features added to Astroflare since:** follow \`upgrades/README.md\` in the template repo.
+- **To remove a feature that came from Astroflare:** follow "Removing a feature" in that same file, and mark the feature's recipe \`declined\` in \`astroflare.json\` so a later upgrade doesn't add it back.
+`;
+
+/** Appends the Astroflare section to AGENTS.md, separated by one blank line. */
+export function appendAstroflareSection(agentsMd: string): string {
+  return `${agentsMd.trimEnd()}\n\n${ASTROFLARE_AGENTS_SECTION}`;
+}
+
+/** The command that opens a URL in the default browser on this platform. */
+export function openCommand(platform: NodeJS.Platform): string[] {
+  if (platform === "darwin") return ["open"];
+  if (platform === "win32") return ["cmd", "/c", "start", ""];
+  return ["xdg-open"];
+}

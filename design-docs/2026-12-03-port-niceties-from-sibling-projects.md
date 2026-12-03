@@ -92,7 +92,7 @@ Astroflare's `Base.astro` hardcodes `<title>Astro Basics</title>` and has no des
 
 ### 8. Site files
 
-- **`public/_headers`:** `Cache-Control: public, max-age=31536000, immutable` on `/_astro/*` (`innerhelm:public/_headers`).
+- ~~**`public/_headers`:** immutable caching on `/_astro/*`.~~ Not needed: the Cloudflare adapter already adds this header to `_headers` at build time.
 - **`public/robots.txt`:** Innerhelm blocks AI crawlers (CCBot, GPTBot, Google-Extended, etc.). Ship it as a default that's easy to remove, or document it.
 - **Keeping a whole site out of search engines**, as an `init.ts` option for private sites: `X-Robots-Tag: noindex, nofollow` on `/*` in `_headers` plus `<meta name="robots" content="noindex, nofollow">`, and deliberately no `Disallow` in `robots.txt`, since crawlers have to fetch a page to see its `noindex` (`recipes:public/_headers`, `recipes:src/layouts/Base.astro`).
 - **Manifest and generated icons:** `@vite-pwa/assets-generator` with `pwa-assets.config.ts` makes the favicons, Apple touch icon and maskable icon from `public/favicon.svg` (`pnpm generate-pwa-assets`). Every sibling has this. Copy it from the recipe site or the personal website, which both document it in a "PWA Icons" section of AGENTS.md and redirect old icon URLs in `public/_redirects`. Both padded the maskable icon's artwork for Android's launcher crop; copy their config so new sites don't repeat that. The service worker caches the manifest and favicon, so this goes with item 12.
@@ -101,6 +101,8 @@ Astroflare's `Base.astro` hardcodes `<title>Astro Basics</title>` and has no des
 ## Fonts and local development
 
 ### 9. Metric-matched font fallbacks with Fontaine
+
+**Deferred:** Astroflare loads no web fonts (its stacks are system fonts), so Fontaine has nothing to do yet. Add it with the first recipe that adds a web font.
 
 Scriptures of the Chosen adds `FontaineTransform.vite(...)` to the Vite plugins. It generates size-adjusted local fallback faces for the Fontsource fonts, so text doesn't shift when the web fonts load.
 

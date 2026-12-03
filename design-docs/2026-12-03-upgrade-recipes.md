@@ -172,6 +172,39 @@ Running an upgrade on each, after the first few recipes exist, should show wheth
 - Recipes are small: big port-list items are split into several.
 - `init.ts` asks nothing about features. It removes template-only instructions and files, and tells you how to remove features with a coding agent.
 
+## Planned recipes
+
+Each recipe is built on its own branch, stacked on the one before, on top of `recipes/setup` (the `upgrades/` README, the recipe test, and the `init.ts` changes):
+
+| Recipe | Port list item |
+| --- | --- |
+| `0001-gitignore-agent-folders` | 14 |
+| `0002-claude-settings-deny-env` | 15 |
+| `0003-lib-submodule-update` | 4 (submodule) |
+| `0004-wrangler-config-refresh` | 11 (`wrangler.jsonc`) |
+| `0005-astro-sessions-off` | 2 |
+| `0006-type-checking` | 11 (`astro check`, `wrangler types`) |
+| `0007-environment-helpers` | 11 (env helpers) |
+| `0008-feature-flags` | 11 (flags) |
+| `0009-production-workflow` | 1 |
+| `0010-pr-deploy-workflow` | 1, 2 |
+| `0011-pr-deploy-duration` | 1 |
+| `0012-pr-demo-path` | 3 |
+| `0013-prune-assets-cache` | 4 |
+| `0014-satteri-markdown` | 5 |
+| `0015-page-metadata` | 7 |
+| `0016-theme-color-meta` | 7 |
+| `0017-structured-data` | 6 |
+| `0018-robots-ai-crawlers` | 8 |
+| `0019-pwa-icons-manifest` | 8 |
+| `0020-sitemap` | 8 |
+| `0021-dev-hostname` | 10 |
+| `0022-service-worker-offline` | 12 |
+| `0023-worktree-script` | 13 |
+| `0024-agents-md-conventions` | 16 |
+
+Left for later: Fontaine (no web fonts yet), `agent-build` (no content collection yet), and the optional features (keeping a site out of search engines, saving every page offline, serving only on a custom domain).
+
 ## Things to fix in `init.ts` along the way
 
 - It waits for the site at `https://<name>.<subdomain>.workers.dev`. Once sites on custom domains turn workers.dev off (port list, item 2), that URL won't exist, so it should take the URL from the deploy instead, or stop waiting and link to the Actions run.

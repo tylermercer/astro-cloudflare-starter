@@ -1,5 +1,13 @@
 import { $ } from "bun";
-import { writeFileSync, readFileSync } from "node:fs";
+import { writeFileSync, readFileSync, readdirSync, rmSync, mkdirSync } from "node:fs";
+import {
+  appendAstroflareSection,
+  createManifest,
+  openCommand,
+  recipeIds,
+  stripTemplateOnly,
+  TEMPLATE_REPO_URL,
+} from "./initSteps";
 
 const TEMPLATE_NAME = "astroflare";
 const TEMPLATE_SUBDOMAIN = "tmercer";
@@ -74,13 +82,30 @@ async function main() {
     console.warn(`Could not update theme color in src/styles/theme.scss, skipping...`);
   }
 
+  // Remove what only matters while maintaining the template, and record which upgrade recipes
+  // the new site has (all of them, since it starts with every feature).
+  try {
+    const ids = recipeIds(readdirSync("./upgrades"));
+    writeFileSync("./astroflare.json", JSON.stringify(createManifest(ids), null, 2) + "\n");
+
+    const agentsMd = readFileSync("./AGENTS.md", "utf-8");
+    writeFileSync("./AGENTS.md", appendAstroflareSection(stripTemplateOnly(agentsMd)));
+
+    rmSync("./upgrades", { recursive: true, force: true });
+    rmSync("./design-docs", { recursive: true, force: true });
+    mkdirSync("./design-docs");
+    writeFileSync("./design-docs/.gitkeep", "");
+  } catch (e) {
+    console.warn(`Could not remove the template's own files and instructions: ${e instanceof Error ? e.message : e}`);
+  }
+
   // 3. Cloudflare Credentials
   console.log(`\x1b[34m[2/5]\x1b[0m Please create a Cloudflare API Token.`);
   console.log(`      Template: "Edit Cloudflare Workers"`);
   console.log(`      Suggested Name: "Deploy ${newProjectName}"`);
   
   if (prompt("Press Enter to open the Cloudflare Dashboard (or 's' to skip):") !== 's') {
-    await $`open ${CF_TOKEN_URL}`.quiet();
+    await $`${openCommand(process.platform)} ${CF_TOKEN_URL}`.quiet();
   }
 
   const cfToken = prompt("Paste your Cloudflare API Token:");
@@ -126,11 +151,20 @@ async function main() {
   if (isLive) {
     console.log(`\x1b[32m[Success]\x1b[0m Setup Complete!`);
     console.log(`🎉 Your project is live at: \x1b[4m${deployUrl}\x1b[0m\n`);
+    printNextSteps();
   } else {
     console.log(`\x1b[31m[Timeout]\x1b[0m Deployment is taking longer than expected.`);
     console.log(`Please check the build logs for \x1b[1mRun #2\x1b[0m here:`);
     console.log(`\x1b[34m${actionsUrl}\x1b[0m\n`);
+    printNextSteps();
   }
+}
+
+function printNextSteps() {
+  console.log(`Your site includes every Astroflare feature. To remove any you don't need, ask your`);
+  console.log(`coding agent, for example: "Remove the service worker and offline page."`);
+  console.log(`To bring in features added to Astroflare later, ask it to follow upgrades/README.md`);
+  console.log(`in ${TEMPLATE_REPO_URL}\n`);
 }
 
 main().catch((err) => {
