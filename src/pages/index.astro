@@ -1,60 +1,150 @@
 ---
 import Layout from '@layouts/Base.astro';
+
+const steps = Array.from({ length: 12 }, (_, i) => i + 1);
 ---
 
 <Layout>
-	<main class="u-guttered-lg l-stack l-space-xl">
-		<section class="l-center l-space-m">
-			<h1>Welcome to My Styled Astro Site</h1>
-			<p class="u-step-1">
-				This site uses CSS layers for organized, scalable styling.
-				Experience your custom theme and fluid Utopia-powered spacing!
+	<main class="u-guttered-lg l-stack home">
+		<section class="hero l-stack l-space-m">
+			<p class="eyebrow">Starter template</p>
+			<h1>An opinionated starter for Astro on Cloudflare Workers</h1>
+			<p class="u-step-1 u-muted lead">
+				Based on the approach used on <a href="https://evelynescobar.art">Evelyn Escobar Art</a>, <a href="https://innerhelm.com">Innerhelm</a> and <a href="https://tylermercer.net">Tyler Mercer's personal website</a>.
+				It deploys to Cloudflare's edge with GitHub Actions, previews every pull request, and
+				builds pages statically unless a route opts in to server rendering.
 			</p>
 			<div class="l-cluster l-space-s">
-				<a href="https://tylermercer.net/posts/software/how-i-organize-my-css/" role="button">Read the explainer</a>
+				<a href="#getting-started" role="button">Get started</a>
+				<a href="https://github.com/tylermercer/astro-cloudflare-starter" role="button" data-variant="secondary">View on GitHub</a>
 			</div>
 		</section>
 
-		<section class="l-switcher l-space-m">
-			<div class="l-stack l-space-s">
-				<h2>The Theme</h2>
-				<p>
-					Design tokens are defined in the <code>theme</code> layer.
-					We're using a custom primary scale generated via Radix UI color algorithms.
+		<section id="getting-started" class="l-stack l-space-m getting-started" aria-labelledby="start-heading">
+			<h2 id="start-heading">Getting started</h2>
+			<ol class="l-stack l-space-s">
+				<li>
+					<strong>Use this repo as a template</strong> with the "Use this template" button on
+					its <a href="https://github.com/tylermercer/astro-cloudflare-starter">GitHub page</a>.
+				</li>
+				<li>
+					<div class="l-stack l-space-2xs">
+						<p><strong>Clone your new repository:</strong></p>
+						<pre><code>git clone https://github.com/your-username/your-new-repo.git
+cd your-new-repo</code></pre>
+					</div>
+				</li>
+				<li>
+					<div class="l-stack l-space-2xs">
+						<p><strong>Run the setup script</strong> and follow its prompts:</p>
+						<pre><code>bun ./scripts/init.ts</code></pre>
+					</div>
+				</li>
+			</ol>
+			<p>
+				The script installs the dependencies with pnpm, sets your project's name and theme color,
+				and adds the GitHub secrets that let GitHub Actions deploy the site to Cloudflare.
+			</p>
+		</section>
+		<section class="l-stack l-space-m" aria-labelledby="system-heading">
+			<div class="l-stack l-space-2xs">
+				<h2 id="system-heading">The styling system</h2>
+				<p class="u-muted">
+					Styles are organized in cascade layers, as Tyler Mercer describes in <a href="https://tylermercer.net/posts/software/how-i-organize-my-css/">How I organize my CSS</a>.
 				</p>
 			</div>
-			<div class="l-stack l-space-s">
-				<h2>Layouts</h2>
-				<p>
-					Layout classes like <code>l-switcher</code>, <code>l-stack</code>, and <code>l-cluster</code>
-					(prefixed with <code>l-</code>) manage the structural arrangement of components.
+			<div class="l-grid l-space-m">
+				<article class="u-card l-stack l-space-xs">
+					<h3>Theme</h3>
+					<p>
+						Design tokens live in the <code>theme</code> layer: a fluid Utopia type and space
+						scale, and color scales generated from one brand color with Radix's algorithm.
+					</p>
+				</article>
+				<article class="u-card l-stack l-space-xs">
+					<h3>Layouts</h3>
+					<p>
+						Classes prefixed with <code>l-</code>, such as <code>l-stack</code>,
+						<code>l-cluster</code> and <code>l-grid</code>, arrange their children and nothing else.
+					</p>
+				</article>
+				<article class="u-card l-stack l-space-xs">
+					<h3>Utilities</h3>
+					<p>
+						Classes prefixed with <code>u-</code> make small, single-purpose adjustments to type,
+						color and spacing, and always win over base styles.
+					</p>
+				</article>
+			</div>
+		</section>
+
+		<section class="l-stack l-space-m" aria-labelledby="color-heading">
+			<div class="l-stack l-space-2xs">
+				<h2 id="color-heading">Your colors</h2>
+				<p class="u-muted">
+					Set <code>$themeColor</code> in <code>src/styles/theme.scss</code>, and every step of
+					the scale follows, in light and dark themes alike.
 				</p>
 			</div>
-			<div class="l-stack l-space-s">
-				<h2>Utilities</h2>
-				<p>
-					Utility classes (prefixed with <code>u-</code>) provide fine-grained control
-					over things like typography, spacing, and colors.
-				</p>
+			<div class="swatches" role="img" aria-label="The twelve steps of the primary and gray color scales">
+				{steps.map((step) => <span style={`background-color: var(--primary-${step})`}></span>)}
+				{steps.map((step) => <span style={`background-color: var(--gray-${step})`}></span>)}
 			</div>
 		</section>
 
 		<section class="l-sidebar l-space-l">
-			<div class="l-stack l-space-s">
-				<h3>Why CSS Layers?</h3>
+			<div class="l-stack l-space-xs">
+				<h2 class="h3">Why CSS layers?</h2>
 				<p>
-					Layers allow us to control specificity explicitly.
-					Styles in the <code>utilities</code> layer will always override those in <code>base</code>,
-					regardless of selector complexity.
+					Layers control precedence explicitly. Styles in the <code>utilities</code> layer always
+					override those in <code>base</code>, whatever their selectors' specificity.
 				</p>
 			</div>
-			<div>
-				<h3>Modern Normalize</h3>
+			<div class="l-stack l-space-xs">
+				<h2 class="h3">A consistent starting point</h2>
 				<p>
-					We've integrated <code>modern-normalize</code> directly into our <code>base</code> layer
-					to ensure a consistent starting point across browsers.
+					<code>modern-normalize</code> sits in the <code>base</code> layer, so browsers start from
+					the same defaults and your own base styles build on them.
 				</p>
 			</div>
 		</section>
 	</main>
 </Layout>
+
+<style lang="scss">
+	.home {
+		--l-space: var(--space-2xl);
+	}
+
+	.hero {
+		padding-block: var(--space-2xl) var(--space-m);
+		max-inline-size: 42rem;
+	}
+
+	.eyebrow {
+		font-size: var(--step--1);
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--primary-11);
+	}
+
+	.getting-started {
+		/* Clear the sticky header when the hero's button jumps here. */
+		scroll-margin-block-start: var(--space-3xl);
+	}
+	.lead {
+		max-inline-size: 36rem;
+	}
+
+	.swatches {
+		display: grid;
+		grid-template-columns: repeat(12, 1fr);
+		gap: var(--space-3xs);
+
+		span {
+			aspect-ratio: 1;
+			box-shadow: inset 0 0 0 1px var(--gray-a3);
+		}
+	}
+</style>

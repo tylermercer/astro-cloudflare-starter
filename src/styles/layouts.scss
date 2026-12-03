@@ -54,6 +54,13 @@
         min-inline-size: var(--l-sidebar-content-min-width, 50%);
     }
 
+    // As many columns as fit, each at least --l-grid-min wide.
+    .l-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(var(--l-grid-min, 16rem), 100%), 1fr));
+        gap: var(--l-space, var(--space-m));
+    }
+
     // Space utilities
     .l-space-none { --l-space: 0; }
     .l-space-3xs { --l-space: var(--space-3xs); }

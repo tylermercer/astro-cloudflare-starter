@@ -48,3 +48,10 @@ Your site will automatically be built and deployed each day at 15:00 UTC. This a
 `@layouts/Base.astro` invokes the utility function `logCommitHash` (from `@utils`) to log the current build's commit hash on page load. This hash is provided by the deployment pipeline.
 
 **To remove:** Delete `src/utils/logCommitHash.ts`, remove the script tag from `src/layouts/Base.astro`, and delete `PUBLIC_COMMIT_HASH: ${{ ... }}` from `.github/workflows/main.yml`.
+
+### Fonts without layout shift
+
+The site uses [Figtree](https://fonts.google.com/specimen/Figtree), self-hosted with [Fontsource](https://fontsource.org). [Fontaine](https://github.com/unjs/fontaine) sizes a local fallback font to match it, so text doesn't jump when the web font loads.
+
+**To change the font:** install another Fontsource package, import it in `src/layouts/Base.astro`, and update `--font-body` and `--font-heading` in `src/styles/theme.scss`, keeping the `"<family> fallback"` entry after each font.
+

@@ -44,6 +44,9 @@ async function main() {
   const newProjectName = prompt("Enter your new project name (kebab-case):");
   if (!newProjectName) throw new Error("Project name is required.");
 
+  const siteName = prompt("Enter your site's display name (e.g. My Recipes):");
+  if (!siteName) throw new Error("Site name is required.");
+
   const cfSubdomain = prompt("Enter your Cloudflare Workers subdomain:", "tmercer");
   if (!cfSubdomain) throw new Error("Cloudflare subdomain is required.");
 
@@ -71,6 +74,15 @@ async function main() {
     } catch (e) {
       console.warn(`Could not update ${path}, skipping...`);
     }
+  }
+
+  // Update the display name
+  try {
+    const sitePath = "./src/site.ts";
+    const siteContent = readFileSync(sitePath, "utf-8");
+    writeFileSync(sitePath, siteContent.replace(/SITE_NAME = ".*";/, `SITE_NAME = ${JSON.stringify(siteName)};`));
+  } catch (e) {
+    console.warn(`Could not update the site name in src/site.ts, skipping...`);
   }
 
   // Update theme color

@@ -19,6 +19,12 @@ The `astro.config.mjs` file contains the Astro project configuration. Key things
 - **Markdown**: A custom `remark-emdash` plugin is used to turn triple-hyphens into emdashes.
 - **Vite Configuration**: Includes settings for raw font loading (used for OG images), and SSR external dependencies (to allow OG image generation at build time)
 
+## Styles and Fonts
+
+- **CSS layers**: styles live in `src/styles/` in the cascade layers declared in `_layers.scss` (`theme`, `base`, `layouts`, `utilities`). Layout classes start with `l-` and utility classes with `u-`; reuse them before writing new CSS.
+- **Fonts**: web fonts are imported with Fontsource in `src/layouts/Base.astro`, and Fontaine (`astro.config.mjs`) generates a size-matched `"<family> fallback"` face for each, so text doesn't shift as fonts load. A font stack kept in a custom property must name the fallback right after the font, e.g. `'Figtree Variable', 'Figtree Variable fallback', system-ui, sans-serif`. For a serif or monospace font, list local fallbacks for it under Fontaine's `fallbacks` option.
+- **Site name**: the name shown in the header and footer is `SITE_NAME` in `src/site.ts`.
+
 ## Utility Functions (src/utils)
 
 The `src/utils` directory contains various helper and utility functions, with each function typically residing in its own TypeScript file.
@@ -52,7 +58,8 @@ This project uses [Vitest](https://vitest.dev/) for unit testing utility functio
 
 This repo is the Astroflare template. `scripts/init.ts` removes this section, the `upgrades/` folder and the template's `design-docs/` when someone makes a site from it, so put anything that only matters while working on the template inside `<!-- template-only:start -->` and `<!-- template-only:end -->` markers like the ones around this section.
 
+- **Design isn't a recipe:** each site has its own look, so changes to the template's visual design (colors, layout, the home page) don't need recipes. Techniques a site with any design would want, such as Fontaine's font fallbacks, do.
 - **Upgrade recipes:** sites made from the template are copies, so they only get later features through the recipes in `upgrades/`. Any change that a site made from the template would want comes with a recipe in the same PR. `upgrades/README.md` says how to write one; `upgrades/recipes.test.ts` checks their numbering, frontmatter and sections.
 - **Recipes are append-only:** once a recipe is on `main`, sites may have applied it. Don't change what it does; describe a later change to the same feature in a new recipe that `requires` the old one.
-- **`init.ts`:** if a change renames something `init.ts` customizes (the project name `astroflare`, the `tmercer` Workers subdomain, the theme color) or moves one of the files it edits, update `init.ts` to match. Its file changes live in `scripts/initSteps.ts`, which has tests.
+- **`init.ts`:** if a change renames something `init.ts` customizes (the project name `astroflare`, the display name in `src/site.ts`, the `tmercer` Workers subdomain, the theme color) or moves one of the files it edits, update `init.ts` to match. Its file changes live in `scripts/initSteps.ts`, which has tests.
 <!-- template-only:end -->
