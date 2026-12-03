@@ -10,7 +10,8 @@
     "preview": "astro preview",
     "astro": "astro",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "set-pr-demo-path": "bash scripts/set-pr-demo-path.sh"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.2.4",
