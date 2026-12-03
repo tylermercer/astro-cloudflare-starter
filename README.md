@@ -39,7 +39,9 @@ Aliases are configured for the following directories:
 
 ### Deploys
 
-`.github/workflows/prod.yml` type checks, tests, builds and deploys each push to `main`. `.github/workflows/main.yml` deploys a preview of each pull request and comments its URL on the PR.
+`.github/workflows/prod.yml` type checks, tests, builds and deploys each push to `main`. `.github/workflows/pr-deploy.yml` does the same for each pull request, but deploys it as a [Workers Preview](https://developers.cloudflare.com/workers/configuration/previews/) and comments its URL on the PR. PR builds have `IS_PR_DEPLOY=true`, so features behind `staging` feature flags are on in them.
+
+Workers Previews (`wrangler preview`) were in private beta when this was written. If your account can't use them yet, deploy PRs with `pnpm exec wrangler versions upload --preview-alias <branch-slug>` instead, which needs an API token that can read the account's workers.dev subdomain.
 
 ### Daily builds (off by default)
 

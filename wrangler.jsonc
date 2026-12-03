@@ -12,5 +12,8 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": {
     "enabled": true
-  }
+  },
+  // Pull requests are deployed as Workers Previews (`wrangler preview` in
+  // .github/workflows/pr-deploy.yml), each at its own preview URL.
+  "preview_urls": true
 }
