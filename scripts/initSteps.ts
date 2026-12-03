@@ -99,3 +99,11 @@ export function openCommand(platform: NodeJS.Platform): string[] {
   if (platform === "win32") return ["cmd", "/c", "start", ""];
   return ["xdg-open"];
 }
+
+/** The theme color the template ships with, in `src/site.ts` and `public/favicon.svg`. */
+export const TEMPLATE_THEME_COLOR = "#CC5500";
+
+/** Replaces every use of the template's theme color (in any letter case) with `color`. */
+export function replaceThemeColor(text: string, color: string): string {
+  return text.replace(new RegExp(TEMPLATE_THEME_COLOR, "gi"), color);
+}
