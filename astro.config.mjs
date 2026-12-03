@@ -7,6 +7,7 @@ import sitemap from '@astrojs/sitemap';
 import { generateRadixColorsSassFunctions } from "./lib/plugins/sass/radix-ui-colors/generateRadixColorsSassCustomFunction";
 import { markdownOptions } from './src/markdownOptions.ts';
 import isSitemapPage from './src/utils/isSitemapPage.ts';
+import devHostname from './src/integrations/devHostname.ts';
 import rawFonts from './lib/plugins/vite/rawFonts.js';
 
 // https://astro.build/config
@@ -27,6 +28,9 @@ export default defineConfig({
     // Writes sitemap-index.xml, which robots.txt links to. Pages kept out of search engines are
     // listed in src/utils/isSitemapPage.ts.
     sitemap({ filter: isSitemapPage }),
+    // Prints the dev server's address as astroflare.localhost, so this site's cookies and storage
+    // don't mix with other projects'.
+    devHostname('astroflare'),
   ],
   // The site doesn't use Astro sessions. Without this, the Cloudflare adapter adds a SESSION KV
   // binding, which Workers Previews (`wrangler preview`) can't deploy because previews don't
