@@ -13,6 +13,7 @@ on:
     paths-ignore:
       - 'README.md'
       - 'design-docs/**'
+      - 'upgrades/**'
   pull_request: # Run on pull requests
     types:
       - opened
@@ -20,6 +21,7 @@ on:
     paths-ignore:
       - 'README.md'
       - 'design-docs/**'
+      - 'upgrades/**'
   workflow_dispatch: # Allows running this workflow manually
 
 jobs:
