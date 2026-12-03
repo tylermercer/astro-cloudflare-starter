@@ -1,0 +1,76 @@
+name: Template Cleanup Check
+
+# Template only: init.ts deletes this workflow when a site is made from the template.
+#
+# Runs init.ts's cleanup (scripts/templateCleanup.ts), which removes the recipes, the recipes
+# pages, the template's design docs and the template-only blocks, and checks that what's left, a
+# new site, still type checks, passes its tests and builds.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: template-cleanup-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: github.repository == 'tylermercer/astro-cloudflare-starter'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Cache pnpm store
+        uses: actions/cache@v3
+        with:
+          path: ~/.pnpm-store
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 10
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Remove the template's own files, as init.ts does
+        run: pnpm exec tsx scripts/check-template-cleanup.ts
+
+      - name: Check nothing template-only is left
+        run: |
+          test -f astroflare.json
+          for path in upgrades src/pages/recipes .github/workflows/template-cleanup.yml scripts/check-template-cleanup.ts; do
+            if [ -e "$path" ]; then echo "::error::$path should have been removed"; exit 1; fi
+          done
+          # A marker counts only alone on its line, as stripTemplateOnly reads them.
+          if git grep -l -E '^\s*<!-- template-only:(start|end) -->\s*$'; then
+            echo "::error::Files above still have template-only markers"; exit 1
+          fi
+
+      - name: Type check
+        run: pnpm check
+
+      - name: Run unit tests
+        run: pnpm test
+
+      - name: Build site
+        run: |
+          pnpm build
+          if [ -e dist/client/recipes ]; then echo "::error::The recipes pages were built"; exit 1; fi
