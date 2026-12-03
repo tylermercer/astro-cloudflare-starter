@@ -5,6 +5,7 @@ import {
   createManifest,
   openCommand,
   recipeIds,
+  removeRepoGuard,
   stripTemplateOnly,
   TEMPLATE_REPO_URL,
 } from "./initSteps";
@@ -107,5 +108,21 @@ describe("openCommand", () => {
     expect(openCommand("darwin")).toEqual(["open"]);
     expect(openCommand("win32")).toEqual(["cmd", "/c", "start", ""]);
     expect(openCommand("linux")).toEqual(["xdg-open"]);
+  });
+});
+
+describe("removeRepoGuard", () => {
+  it("removes the guard line and nothing else", () => {
+    const workflow = [
+      "jobs:",
+      "  build:",
+      "    if: github.repository == 'tylermercer/astro-cloudflare-starter' # prevents failure before init; removed via init.ts",
+      "    runs-on: ubuntu-latest",
+    ].join("\n");
+    expect(removeRepoGuard(workflow)).toBe("jobs:\n  build:\n    runs-on: ubuntu-latest");
+  });
+
+  it("leaves a workflow without the guard unchanged", () => {
+    expect(removeRepoGuard("jobs:\n  build:\n")).toBe("jobs:\n  build:\n");
   });
 });

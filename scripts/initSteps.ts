@@ -82,6 +82,17 @@ export function appendAstroflareSection(agentsMd: string): string {
   return `${agentsMd.trimEnd()}\n\n${ASTROFLARE_AGENTS_SECTION}`;
 }
 
+/**
+ * Removes the `if: github.repository == 'tylermercer/astro-cloudflare-starter'` line that stops a
+ * workflow from running in a new repo before `init.ts` has set it up.
+ */
+export function removeRepoGuard(workflow: string): string {
+  return workflow.replace(
+    /\n[ \t]*if: github\.repository == 'tylermercer\/astro-cloudflare-starter' # prevents failure before init; removed via init\.ts/g,
+    "",
+  );
+}
+
 /** The command that opens a URL in the default browser on this platform. */
 export function openCommand(platform: NodeJS.Platform): string[] {
   if (platform === "darwin") return ["open"];
