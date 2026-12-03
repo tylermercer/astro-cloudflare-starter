@@ -8,6 +8,8 @@ import {
   recipeIds,
   replaceThemeColor,
   stripTemplateOnly,
+  TEMPLATE_MARKED_FILES,
+  TEMPLATE_ONLY_PATHS,
   TEMPLATE_REPO_URL,
 } from "./initSteps";
 
@@ -123,11 +125,15 @@ async function main() {
     const ids = recipeIds(readdirSync("./upgrades"));
     writeFileSync("./astroflare.json", JSON.stringify(createManifest(ids), null, 2) + "\n");
 
-    const agentsMd = readFileSync("./AGENTS.md", "utf-8");
-    writeFileSync("./AGENTS.md", appendAstroflareSection(stripTemplateOnly(agentsMd)));
+    for (const path of TEMPLATE_MARKED_FILES) {
+      const stripped = stripTemplateOnly(readFileSync(path, "utf-8"));
+      writeFileSync(path, path === "AGENTS.md" ? appendAstroflareSection(stripped) : stripped);
+    }
 
-    rmSync("./upgrades", { recursive: true, force: true });
-    rmSync("./design-docs", { recursive: true, force: true });
+    for (const path of TEMPLATE_ONLY_PATHS) {
+      rmSync(path, { recursive: true, force: true });
+    }
+    // Sites keep a design-docs folder for their own designs.
     mkdirSync("./design-docs");
     writeFileSync("./design-docs/.gitkeep", "");
   } catch (e) {

@@ -96,7 +96,12 @@ const schemas = isHomePage && Astro.site
 					<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 1.5c.6 5.4 3.6 8.9 9.5 10.5-5.9 1.6-8.9 5.1-9.5 10.5-.6-5.4-3.6-8.9-9.5-10.5C8.4 10.4 11.4 6.9 12 1.5Z"/></svg>
 					{SITE_NAME}
 				</a>
-				<ThemeToggle />
+				<div class="l-cluster site-header-actions">
+					<!-- template-only:start -->
+					<a href="/recipes/" class="site-nav-link">Recipes</a>
+					<!-- template-only:end -->
+					<ThemeToggle />
+				</div>
 			</div>
 		</header>
 		<div class="site-content">
@@ -104,10 +109,14 @@ const schemas = isHomePage && Astro.site
 		</div>
 		<footer class="site-footer">
 			<div class="u-guttered-lg l-cluster site-footer-inner u-muted">
+				<!-- template-only:start -->
 				<p class="u-step--1">MIT License, on <a href="https://github.com/tylermercer/astro-cloudflare-starter">GitHub</a></p>
+				<!-- template-only:end -->
 				<p class="u-step--1">
 					Built with <a href="https://astro.build">Astro</a> on <a href="https://workers.cloudflare.com">Cloudflare Workers</a>
-					by <a href="https://tylermercer.net">Tyler Mercer</a>
+					<!-- template-only:start -->
+					{" "}by <a href="https://tylermercer.net">Tyler Mercer</a>
+					<!-- template-only:end -->
 				</p>
 			</div>
 		</footer>
@@ -176,6 +185,21 @@ const schemas = isHomePage && Astro.site
 	.site-header-inner {
 		justify-content: space-between;
 		padding-block: var(--space-2xs);
+	}
+
+	.site-header-actions {
+		--l-space: var(--space-s);
+		align-items: center;
+	}
+
+	.site-nav-link {
+		font-weight: 600;
+		color: var(--gray-12);
+		text-decoration: none;
+
+		&:hover {
+			color: var(--primary-11);
+		}
 	}
 
 	.wordmark {

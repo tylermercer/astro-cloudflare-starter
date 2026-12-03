@@ -1,0 +1,195 @@
+---
+// Lists the template's upgrade recipes. Template only: init.ts deletes this folder.
+import Layout from '@layouts/Base.astro';
+import { allRecipes } from './_allRecipes';
+import { TEMPLATE_REPO_URL } from '../../../scripts/initSteps';
+import { recipeNumber } from './_recipes';
+
+const recipes = await allRecipes();
+const terms = [...new Set(recipes.flatMap((recipe) => recipe.assumes))].sort();
+const readmeUrl = `${TEMPLATE_REPO_URL}/blob/main/upgrades/README.md`;
+---
+
+<Layout
+	title="Upgrade recipes"
+	description="Instructions a coding agent can follow to add Astroflare's features to an existing Astro site."
+>
+	<main class="u-guttered-lg l-stack l-space-l recipes">
+		<header class="l-stack l-space-s">
+			<p class="eyebrow">Upgrade recipes</p>
+			<h1>Bring Astroflare's features to your site</h1>
+			<p class="u-step-1 u-muted lead">
+				Each recipe tells a coding agent how to add one feature to an existing site: one made from an
+				older version of Astroflare, or any Astro site that meets what the recipe assumes. Point your
+				agent at the <a href={readmeUrl}>recipes README</a> and tell it which recipes you want, or ask
+				it to bring the site up to date.
+			</p>
+		</header>
+
+		<fieldset class="filter l-cluster l-space-s" data-filter hidden>
+			<legend>Show recipes for a site that has</legend>
+			{
+				terms.map((term) => (
+					<label>
+						<input type="checkbox" value={term} checked />
+						<code>{term}</code>
+					</label>
+				))
+			}
+		</fieldset>
+
+		<div class="table-scroll">
+			<table>
+				<thead>
+					<tr>
+						<th scope="col">#</th>
+						<th scope="col">Recipe</th>
+						<th scope="col">Assumes</th>
+						<th scope="col">Requires</th>
+					</tr>
+				</thead>
+				<tbody>
+					{
+						recipes.map((recipe) => (
+							<tr data-assumes={recipe.assumes.join(' ')}>
+								<td class="number">{recipeNumber(recipe.id)}</td>
+								<td class="title">
+									<a href={`/recipes/${recipe.id}/`}>{recipe.title}</a>
+									{recipe.optIn && <span class="tag">Opt-in</span>}
+								</td>
+								<td>
+									{recipe.assumes.length > 0
+										? <div class="items">{recipe.assumes.map((term) => <code>{term}</code>)}</div>
+										: <span class="u-muted">Any site</span>}
+								</td>
+								<td>
+									{recipe.requires.length > 0
+										? <div class="items">{recipe.requires.map((id) => <a href={`/recipes/${id}/`}>{recipeNumber(id)}</a>)}</div>
+										: <span class="u-muted">None</span>}
+								</td>
+							</tr>
+						))
+					}
+				</tbody>
+			</table>
+		</div>
+		<p class="u-muted" data-empty hidden>No recipes fit a site without those.</p>
+	</main>
+</Layout>
+
+<script>
+	// Hides recipes that assume something the reader unticks. Without JavaScript, every recipe shows.
+	const filter = document.querySelector<HTMLFieldSetElement>('[data-filter]');
+	const rows = [...document.querySelectorAll<HTMLTableRowElement>('tr[data-assumes]')];
+	const empty = document.querySelector<HTMLElement>('[data-empty]');
+
+	function update() {
+		if (!filter) return;
+		const unmet = new Set(
+			[...filter.querySelectorAll<HTMLInputElement>('input:not(:checked)')].map((input) => input.value),
+		);
+		let shown = 0;
+		for (const row of rows) {
+			const assumes = (row.dataset.assumes ?? '').split(' ').filter(Boolean);
+			row.hidden = assumes.some((term) => unmet.has(term));
+			if (!row.hidden) shown++;
+		}
+		if (empty) empty.hidden = shown > 0;
+	}
+
+	if (filter) {
+		filter.hidden = false;
+		filter.addEventListener('change', update);
+	}
+</script>
+
+<style lang="scss">
+	.recipes {
+		padding-block: var(--space-2xl);
+	}
+
+	.eyebrow {
+		font-size: var(--step--1);
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--primary-11);
+	}
+
+	.lead {
+		max-inline-size: 42rem;
+	}
+
+	.filter {
+		border: none;
+		border-block-start: 2px solid var(--primary-9);
+		background-color: var(--gray-2);
+		padding: var(--space-s);
+		margin: 0;
+
+		legend {
+			float: left;
+			inline-size: 100%;
+			font-weight: 600;
+		}
+
+		label {
+			display: inline-flex;
+			align-items: center;
+			gap: var(--space-3xs);
+		}
+	}
+
+	.table-scroll {
+		overflow-x: auto;
+	}
+
+	table {
+		inline-size: 100%;
+		border-collapse: collapse;
+	}
+
+	th,
+	td {
+		text-align: start;
+		vertical-align: top;
+		padding: var(--space-2xs) var(--space-xs);
+		border-block-end: 1px solid var(--gray-a6);
+	}
+
+	th {
+		font-size: var(--step--1);
+		color: var(--gray-11);
+		border-block-end-width: 2px;
+		border-block-end-color: var(--gray-12);
+	}
+
+	// Give titles the room, so they don't wrap a word at a time.
+	.title {
+		inline-size: 50%;
+	}
+
+	// The terms and recipe links in a cell, wrapping as the cell needs.
+	.items {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3xs) var(--space-2xs);
+	}
+
+	.number {
+		font-variant-numeric: tabular-nums;
+		color: var(--gray-11);
+	}
+
+	.tag {
+		margin-inline-start: var(--space-2xs);
+		padding: 0.1em 0.4em;
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		border: 1px solid var(--primary-11);
+		color: var(--primary-11);
+		white-space: nowrap;
+	}
+</style>

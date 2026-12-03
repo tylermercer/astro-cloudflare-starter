@@ -141,10 +141,11 @@ This project uses [Vitest](https://vitest.dev/) for unit testing utility functio
 <!-- template-only:start -->
 ## Maintaining the template
 
-This repo is the Astroflare template. `scripts/init.ts` removes this section, the `upgrades/` folder and the template's `design-docs/` when someone makes a site from it, so put anything that only matters while working on the template inside `<!-- template-only:start -->` and `<!-- template-only:end -->` markers like the ones around this section.
+This repo is the Astroflare template. `scripts/init.ts` removes this section, the `upgrades/` folder, the recipes pages and the template's `design-docs/` when someone makes a site from it, so put anything that only matters while working on the template inside `<!-- template-only:start -->` and `<!-- template-only:end -->` markers like the ones around this section.
 
 - **Design isn't a recipe:** each site has its own look, so changes to the template's visual design (colors, layout, the home page) don't need recipes. Techniques a site with any design would want, such as Fontaine's font fallbacks, do.
 - **Upgrade recipes:** sites made from the template are copies, so they only get later features through the recipes in `upgrades/`. Any change that a site made from the template would want comes with a recipe in the same PR. `upgrades/README.md` says how to write one; `upgrades/recipes.test.ts` checks their numbering, frontmatter and sections.
 - **Recipes are append-only:** once a recipe is on `main`, sites may have applied it. Don't change what it does; describe a later change to the same feature in a new recipe that `requires` the old one.
+- **The recipes index:** `src/pages/recipes/` renders `upgrades/` as pages on the template's own site, linked from the header inside `template-only` markers. `init.ts` deletes the folder and strips the markers (`TEMPLATE_ONLY_PATHS` and `TEMPLATE_MARKED_FILES` in `scripts/initSteps.ts`). Put any other template-only page in that folder, and mark any other template-only link, and add new marked files to that list; a test fails if a marked file is missing from it.
 - **`init.ts`:** if a change renames something `init.ts` customizes (the project name `astroflare`, the display name in `src/site.ts`, the `tmercer` Workers subdomain, the theme color) or moves one of the files it edits, update `init.ts` to match. Its file changes live in `scripts/initSteps.ts`, which has tests.
 <!-- template-only:end -->
