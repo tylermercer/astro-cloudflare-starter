@@ -11,6 +11,11 @@ import rawFonts from './lib/plugins/vite/rawFonts.js';
 export default defineConfig({
   site: 'https://astroflare.tmercer.workers.dev',
   adapter: cloudflare(),
+  // The site doesn't use Astro sessions. Without this, the Cloudflare adapter adds a SESSION KV
+  // binding, which Workers Previews (`wrangler preview`) can't deploy because previews don't
+  // inherit production bindings. Remove it if you start using sessions, and give previews their
+  // own KV namespace under `previews` in wrangler.jsonc.
+  session: false,
   markdown: {
     processor: unified(),
     remarkPlugins: [remarkEmdash],
