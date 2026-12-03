@@ -102,7 +102,7 @@ Astroflare's `Base.astro` hardcodes `<title>Astro Basics</title>` and has no des
 
 ### 9. Metric-matched font fallbacks with Fontaine
 
-**Deferred:** Astroflare loads no web fonts (its stacks are system fonts), so Fontaine has nothing to do yet. Add it with the first recipe that adds a web font.
+**Done** in `recipes/design-refresh`, which switches the template to Figtree.
 
 Scriptures of the Chosen adds `FontaineTransform.vite(...)` to the Vite plugins. It generates size-adjusted local fallback faces for the Fontsource fonts, so text doesn't shift when the web fonts load.
 

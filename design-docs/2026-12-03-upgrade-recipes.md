@@ -174,36 +174,37 @@ Running an upgrade on each, after the first few recipes exist, should show wheth
 
 ## Planned recipes
 
-Each recipe is built on its own branch, stacked on the one before, on top of `recipes/setup` (the `upgrades/` README, the recipe test, and the `init.ts` changes):
+Each recipe is built on its own branch, stacked on the one before. At the bottom are `recipes/setup` (the `upgrades/` README, the recipe test, and the `init.ts` changes) and `recipes/design-refresh` (a new look for the template, with Figtree and recipe 0001 for Fontaine). The visual design itself has no recipe, since each site has its own.
 
 | Recipe | Port list item |
 | --- | --- |
-| `0001-gitignore-agent-folders` | 14 |
-| `0002-claude-settings-deny-env` | 15 |
-| `0003-lib-submodule-update` | 4 (submodule) |
-| `0004-wrangler-config-refresh` | 11 (`wrangler.jsonc`) |
-| `0005-astro-sessions-off` | 2 |
-| `0006-type-checking` | 11 (`astro check`, `wrangler types`) |
-| `0007-environment-helpers` | 11 (env helpers) |
-| `0008-feature-flags` | 11 (flags) |
-| `0009-production-workflow` | 1 |
-| `0010-pr-deploy-workflow` | 1, 2 |
-| `0011-pr-deploy-duration` | 1 |
-| `0012-pr-demo-path` | 3 |
-| `0013-prune-assets-cache` | 4 |
-| `0014-satteri-markdown` | 5 |
-| `0015-page-metadata` | 7 |
-| `0016-theme-color-meta` | 7 |
-| `0017-structured-data` | 6 |
-| `0018-robots-ai-crawlers` | 8 |
-| `0019-pwa-icons-manifest` | 8 |
-| `0020-sitemap` | 8 |
-| `0021-dev-hostname` | 10 |
-| `0022-service-worker-offline` | 12 |
-| `0023-worktree-script` | 13 |
-| `0024-agents-md-conventions` | 16 |
+| `0001-metric-matched-font-fallbacks` | 9 (with the design refresh) |
+| `0002-gitignore-agent-folders` | 14 |
+| `0003-claude-settings-deny-env` | 15 |
+| `0004-lib-submodule-update` | 4 (submodule) |
+| `0005-wrangler-config-refresh` | 11 (`wrangler.jsonc`) |
+| `0006-astro-sessions-off` | 2 |
+| `0007-type-checking` | 11 (`astro check`, `wrangler types`) |
+| `0008-environment-helpers` | 11 (env helpers) |
+| `0009-feature-flags` | 11 (flags) |
+| `0010-production-workflow` | 1 |
+| `0011-pr-deploy-workflow` | 1, 2 |
+| `0012-pr-deploy-duration` | 1 |
+| `0013-pr-demo-path` | 3 |
+| `0014-prune-assets-cache` | 4 |
+| `0015-satteri-markdown` | 5 |
+| `0016-page-metadata` | 7 |
+| `0017-theme-color-meta` | 7 |
+| `0018-structured-data` | 6 |
+| `0019-robots-ai-crawlers` | 8 |
+| `0020-pwa-icons-manifest` | 8 |
+| `0021-sitemap` | 8 |
+| `0022-dev-hostname` | 10 |
+| `0023-service-worker-offline` | 12 |
+| `0024-worktree-script` | 13 |
+| `0025-agents-md-conventions` | 16 |
 
-Left for later: Fontaine (no web fonts yet), `agent-build` (no content collection yet), and the optional features (keeping a site out of search engines, saving every page offline, serving only on a custom domain).
+Left for later: `agent-build` (no content collection yet), and the optional features (keeping a site out of search engines, saving every page offline, serving only on a custom domain).
 
 ## Things to fix in `init.ts` along the way
 
