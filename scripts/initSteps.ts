@@ -6,10 +6,17 @@
 export const TEMPLATE_REPO_URL = "https://github.com/tylermercer/astro-cloudflare-starter";
 
 /**
- * Folders that only matter while maintaining the template: the upgrade recipes, the template's
+ * Folders and files that only matter while maintaining the template: the upgrade recipes, the template's
  * design docs, and the site's pages that list the recipes. `init.ts` deletes them.
  */
-export const TEMPLATE_ONLY_PATHS = ["upgrades", "design-docs", "src/pages/recipes"];
+export const TEMPLATE_ONLY_PATHS = [
+  "upgrades",
+  "design-docs",
+  "src/pages/recipes",
+  // CI that checks this cleanup leaves a site that builds.
+  ".github/workflows/template-cleanup.yml",
+  "scripts/check-template-cleanup.ts",
+];
 
 /** Files with `template-only` blocks, which `init.ts` strips with `stripTemplateOnly`. */
 export const TEMPLATE_MARKED_FILES = ["AGENTS.md", "src/layouts/Base.astro"];

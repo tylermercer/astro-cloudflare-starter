@@ -1,17 +1,12 @@
 import { $ } from "bun";
-import { writeFileSync, readFileSync, readdirSync, rmSync, mkdirSync } from "node:fs";
+import { writeFileSync, readFileSync, readdirSync } from "node:fs";
 import {
-  appendAstroflareSection,
   removeRepoGuard,
-  createManifest,
   openCommand,
-  recipeIds,
   replaceThemeColor,
-  stripTemplateOnly,
-  TEMPLATE_MARKED_FILES,
-  TEMPLATE_ONLY_PATHS,
   TEMPLATE_REPO_URL,
 } from "./initSteps";
+import { cleanUpTemplate } from "./templateCleanup";
 
 const TEMPLATE_NAME = "astroflare";
 const TEMPLATE_SUBDOMAIN = "tmercer";
@@ -120,22 +115,9 @@ async function main() {
   }
 
   // Remove what only matters while maintaining the template, and record which upgrade recipes
-  // the new site has (all of them, since it starts with every feature).
+  // the new site has. The template's CI runs the same cleanup to check the result builds.
   try {
-    const ids = recipeIds(readdirSync("./upgrades"));
-    writeFileSync("./astroflare.json", JSON.stringify(createManifest(ids), null, 2) + "\n");
-
-    for (const path of TEMPLATE_MARKED_FILES) {
-      const stripped = stripTemplateOnly(readFileSync(path, "utf-8"));
-      writeFileSync(path, path === "AGENTS.md" ? appendAstroflareSection(stripped) : stripped);
-    }
-
-    for (const path of TEMPLATE_ONLY_PATHS) {
-      rmSync(path, { recursive: true, force: true });
-    }
-    // Sites keep a design-docs folder for their own designs.
-    mkdirSync("./design-docs");
-    writeFileSync("./design-docs/.gitkeep", "");
+    cleanUpTemplate();
   } catch (e) {
     console.warn(`Could not remove the template's own files and instructions: ${e instanceof Error ? e.message : e}`);
   }
