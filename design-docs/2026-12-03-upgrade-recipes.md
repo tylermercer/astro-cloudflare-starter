@@ -30,6 +30,8 @@ upgrades/
 
 They sit outside `design-docs/` because they're instructions to follow, not a record of decisions. CI already ignores `design-docs/**`; `upgrades/**` should be added to `paths-ignore` too.
 
+Each recipe covers one change that a site can apply, check or decline on its own. Big items in the port list are split: the workflow split, for example, becomes separate recipes for the production workflow, the PR deploy workflow, the pipeline duration in the PR comment, and the demo path.
+
 Recipes are numbered in the order they're added, which is also the order to apply them in, so dependencies always point backwards. They're **append-only**: once a site might have applied a recipe, it isn't rewritten. A later change to the same feature gets a new recipe (`0017-service-worker-precache-from-build`) that describes the change from the earlier one, so a site that applied the first version gets just the difference.
 
 ### The code in Astroflare is the reference
@@ -95,7 +97,7 @@ agents know the feature is there.
 }
 ```
 
-- `init.ts` writes it for new sites, with every existing recipe marked `applied`.
+- `init.ts` writes it for new sites, with every existing recipe marked `applied`. Sites made before this file existed have none, and are handled by the next point.
 - An older site without the file gets one the first time an agent upgrades it: the agent runs each recipe's "Already has it?" check and asks you to confirm the results.
 - `declined` stops the agent from offering the same optional feature every time. `applied-differently` records that the site has the feature in its own form, so later recipes that build on it know to adapt.
 
@@ -105,7 +107,7 @@ The file goes at the site's root, not in `.claude/`, because it isn't specific t
 
 It tells the agent to:
 
-1. Find Astroflare: the sibling checkout `../astroflare` if there is one, or else clone the template repo into a scratch folder. Pull it to the latest `main`.
+1. Find Astroflare: the sibling checkout `../astroflare` if there is one (pulled to the latest `main`), or else a shallow clone of the public template repo, `https://github.com/tylermercer/astro-cloudflare-starter`, into a scratch folder.
 2. Read the site's `astroflare.json`, or create it as described above.
 3. List the recipes the site hasn't applied or declined, in number order, noting which are optional, and ask which to apply. Default: every required recipe, no optional ones.
 4. Create a branch and apply the chosen recipes in order, **one commit per recipe**, running each recipe's check before committing. If a check fails, stop and report rather than moving on, since later recipes may depend on it.
@@ -124,6 +126,36 @@ A user-level Claude Code skill (`~/.claude/skills/astroflare-upgrade/SKILL.md`) 
 
 Add to Astroflare's AGENTS.md: any PR that adds or changes a feature a site would want must add a recipe in the same PR. The port list in `2026-12-03-port-niceties-from-sibling-projects.md` becomes the first batch: as each item is built into Astroflare, its recipe is written with it, while the details are fresh.
 
+That rule, and anything else about maintaining the template, only makes sense in Astroflare itself, not in sites made from it. See the next section.
+
+### What `init.ts` does
+
+`init.ts` stays simple: it asks no questions about optional features, and every site starts with all of them. Instead:
+
+- **It removes the template-only parts of AGENTS.md.** These go between marker comments:
+
+  ```markdown
+  <!-- template-only:start -->
+  ## Maintaining the template
+
+  - Any PR that adds or changes a feature a site would want adds a recipe
+    to `upgrades/` in the same PR (see `upgrades/README.md`).
+  - Recipes are append-only. ...
+  - When `init.ts` starts touching a new file, ...
+  <!-- template-only:end -->
+  ```
+
+  `init.ts` deletes everything from each start marker to its end marker, including the markers. Any file can use the markers, but AGENTS.md is the one that needs them now. The README's template-only parts (such as "Use this repo as a template") could use them later.
+- **It deletes `upgrades/` and the template's `design-docs/`.** A site reads recipes from the template, so a local copy would only go stale, and the template's design docs describe the template's decisions, not the site's. It leaves an empty `design-docs/` folder for the site's own.
+- **It writes `astroflare.json`** with every recipe marked `applied`.
+- **Its closing message** says how to trim and update the site:
+
+  > Your site includes every Astroflare feature. To remove any you don't need, ask your coding agent, for example: "Remove the service worker and offline page." To bring in features added to Astroflare later, ask: "Bring this site up to date with Astroflare by following `upgrades/README.md` in https://github.com/tylermercer/astro-cloudflare-starter."
+
+  The site's AGENTS.md should carry the same pointer in a short "Astroflare" section, so agents working in the site know where it came from and how to update it.
+
+A feature removed on request should also be marked `declined` in `astroflare.json`, so a later upgrade doesn't add it back. Each recipe's "AGENTS.md" section names the feature, which is how an agent finds the matching recipe when asked to remove one; the "Astroflare" section of the site's AGENTS.md tells it to update `astroflare.json` when it does.
+
 ## Trying it out
 
 The sibling sites give a test without inventing one:
@@ -134,8 +166,13 @@ The sibling sites give a test without inventing one:
 
 Running an upgrade on each, after the first few recipes exist, should show whether the format gives agents enough to go on.
 
-## Open questions
+## Decisions
 
-1. Is the template repo public, so an agent can clone it when there's no sibling checkout? If not, the README has to assume the sibling checkout.
-2. Recipe granularity: one per item in the port list, or split the bigger ones (item 1 alone covers the workflow split, the PR comment and `init.ts`)? Smaller recipes are easier to apply, check and decline independently; the proposal leans that way.
-3. Should `init.ts` let you choose optional recipes when creating a site, recording the rest as `declined`?
+- The template repo is public, so agents can clone it when there's no sibling checkout.
+- Recipes are small: big port-list items are split into several.
+- `init.ts` asks nothing about features. It removes template-only instructions and files, and tells you how to remove features with a coding agent.
+
+## Things to fix in `init.ts` along the way
+
+- It waits for the site at `https://<name>.<subdomain>.workers.dev`. Once sites on custom domains turn workers.dev off (port list, item 2), that URL won't exist, so it should take the URL from the deploy instead, or stop waiting and link to the Actions run.
+- It opens the Cloudflare dashboard with `open`, which only exists on macOS. Linux has `xdg-open`.
