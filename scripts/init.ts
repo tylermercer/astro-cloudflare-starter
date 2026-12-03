@@ -2,6 +2,7 @@ import { $ } from "bun";
 import { writeFileSync, readFileSync, readdirSync, rmSync, mkdirSync } from "node:fs";
 import {
   appendAstroflareSection,
+  removeRepoGuard,
   createManifest,
   openCommand,
   recipeIds,
@@ -55,9 +56,12 @@ async function main() {
 
   console.log(`\x1b[34m[1/5]\x1b[0m Customizing project...`);
   
+  const workflows = readdirSync("./.github/workflows")
+    .filter((name) => name.endsWith(".yml"))
+    .map((name) => `./.github/workflows/${name}`);
   const filesToUpdate = [
-    "./wrangler.jsonc", 
-    "./.github/workflows/main.yml",
+    "./wrangler.jsonc",
+    ...workflows,
     "./package.json",
     "./astro.config.mjs"
   ];
@@ -67,8 +71,8 @@ async function main() {
       let content = readFileSync(path, "utf-8");
       content = content.replaceAll(TEMPLATE_NAME, newProjectName);
       content = content.replaceAll(TEMPLATE_SUBDOMAIN, cfSubdomain);
-      if (path === "./.github/workflows/main.yml") {
-        content = content.replace(/\n\s*if: github\.repository == 'tylermercer\/astro-cloudflare-starter' # prevents failure before init; removed via init\.ts/, "");
+      if (workflows.includes(path)) {
+        content = removeRepoGuard(content);
       }
       writeFileSync(path, content);
     } catch (e) {
