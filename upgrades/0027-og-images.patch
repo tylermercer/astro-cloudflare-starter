@@ -1,0 +1,393 @@
+diff --git a/DESIGN.md b/DESIGN.md
+index 1085ebeabdd863e877e8110f3b7abb794b7bcc60..8df889f7ff971b88c41ad35ab826eeeb8a144a35 100644
+--- a/DESIGN.md
++++ b/DESIGN.md
+@@ -39,4 +39,5 @@ The template's look follows the visual language its sibling sites share (Innerhe
+ - **Lists:** square bullets, with markers in `--primary-9`.
+ - **Code:** inline code on a `--gray-a3` fill; blocks on `--gray-2` with a hairline border.
+ - **Icon:** a white four-pointed star on a square of the accent color (`public/favicon.svg`).
++- **Open Graph images** (`src/pages/og-images/_og-utils/OgImage.astro`): 1200×630, in the light theme, since an image can't follow the reader's. A 16px `--primary-9` rule along the top, the wordmark at the top left, and the page's title (bold, `--primary-12`, balanced, smaller the longer it is) and description (`--gray-11`, at most two lines) at the bottom. The home page's shows a large star instead of the wordmark, since its title is the site's name.
+ - **Print:** backgrounds and buttons are dropped, text is black, and headings stay with what follows them.
+diff --git a/astro.config.mjs b/astro.config.mjs
+index 6366cdeb26cdbf65271bcb2c03d50e8f8d768abc..495065c9d128f5ab8f0b1c18e2f72d30fccd7ef4 100644
+--- a/astro.config.mjs
++++ b/astro.config.mjs
+@@ -9,7 +9,6 @@ import { markdownOptions } from './src/markdownOptions.ts';
+ import isSitemapPage from './src/utils/isSitemapPage.ts';
+ import devHostname from './src/integrations/devHostname.ts';
+ import serviceWorker from './src/integrations/serviceWorker.ts';
+-import rawFonts from './lib/plugins/vite/rawFonts.js';
+ 
+ // https://astro.build/config
+ export default defineConfig({
+@@ -24,7 +23,12 @@ export default defineConfig({
+       CLAUDE_ENV: envField.boolean({ context: "client", access: "public", default: false }),
+     },
+   },
+-  adapter: cloudflare(),
++  adapter: cloudflare({
++    // Prerender static pages in Node rather than workerd, so build-time code can use Node: the
++    // Open Graph images (src/pages/og-images/) render with sharp and read their fonts from disk.
++    // Server-rendered routes still run in workerd.
++    prerenderEnvironment: 'node',
++  }),
+   integrations: [
+     // Writes sitemap-index.xml, which robots.txt links to. Pages kept out of search engines are
+     // listed in src/utils/isSitemapPage.ts.
+@@ -47,7 +51,6 @@ export default defineConfig({
+   },
+   vite: {
+     plugins: [
+-      rawFonts(['.woff']),
+       // Adds size-adjusted local fallback faces ("Figtree Variable fallback") for the web fonts,
+       // so text doesn't shift when they load. Fontaine can't rewrite font stacks kept in custom
+       // properties, so the stacks in src/styles/theme.scss name the fallbacks themselves. It
+diff --git a/package.json b/package.json
+index 63d73a97d6c4b0fd2ef511dd1c47fcf9c6202a9c..56dc00ae29daf234664c720d044c7c1737928ca4 100644
+--- a/package.json
++++ b/package.json
+@@ -21,6 +21,7 @@
+     "@astrojs/markdown-satteri": "^0.4.10",
+     "@astrojs/sitemap": "^3.7.7",
+     "@fontsource-variable/figtree": "^5.3.0",
++    "@fontsource/figtree": "^5.3.0",
+     "@radix-ui/colors": "^3.0.0",
+     "astro": "^7.4.14",
+     "bezier-easing": "^2.1.0",
+diff --git a/src/layouts/Base.astro b/src/layouts/Base.astro
+index fc66f32bbbeef40c2f58df68d8d8bdbcaae6f43b..7660f16fb8a299113a72dfb0e34b5ed6513650b2 100644
+--- a/src/layouts/Base.astro
++++ b/src/layouts/Base.astro
+@@ -3,6 +3,8 @@ import ThemeToggle from "@components/ThemeToggle.astro";
+ import formatPageTitle from "@utils/formatPageTitle";
+ import { getWebSiteSchema, toJsonLd } from "@utils/schema";
+ import { isLocalDev } from "@utils/env";
++import { OG_IMAGE_DIMENSIONS, ogImagePath } from "@utils/ogImagePath";
++import { ogImagePages } from "../pages/og-images/_og-utils/pages";
+ import type { Thing, WithContext } from "schema-dts";
+ import { SITE_DESCRIPTION, SITE_NAME } from "../site";
+ import '@fontsource-variable/figtree';
+@@ -13,7 +15,11 @@ interface Props {
+ 	title?: string | undefined;
+ 	/** For search results and link previews. Defaults to the site's description. */
+ 	description?: string | undefined;
+-	/** An image for link previews: a path on the site or a full URL. Ideally 1200×630. */
++	/**
++	 * An image for link previews: a path on the site or a full URL, ideally 1200×630. Defaults to
++	 * the page's generated image if it's in `ogImagePages()` (src/pages/og-images/), or else the home
++	 * page's.
++	 */
+ 	image?: string | undefined;
+ 	/** Describes `image`, for people who can't see it. */
+ 	imageAlt?: string | undefined;
+@@ -39,7 +45,16 @@ const fullTitle = formatPageTitle(title, SITE_NAME);
+ // A page that's kept out of search engines (such as the 404 page, served at any missing URL)
+ // has no canonical address.
+ const canonicalUrl = noindex ? undefined : new URL(Astro.url.pathname, Astro.site);
+-const imageUrl = image ? new URL(image, Astro.site) : undefined;
++// Pages kept out of search engines don't need link previews, so they get no generated image.
++const ogPages = await ogImagePages();
++const ogPage = image || noindex
++	? undefined
++	: (ogPages.find((page) => page.pathname === Astro.url.pathname) ?? ogPages.find((page) => page.pathname === '/'));
++const generatedImage = ogPage && ogImagePath(ogPage.pathname);
++const imageSrc = image ?? generatedImage;
++// The generated image shows its page's title and description.
++const imageAltText = imageAlt ?? (ogPage ? `${ogPage.title}: ${ogPage.description}` : description);
++const imageUrl = imageSrc ? new URL(imageSrc, Astro.site) : undefined;
+ 
+ // The home page also says what the site is.
+ const isHomePage = Astro.url.pathname === '/';
+@@ -73,8 +88,15 @@ const schemas = isHomePage && Astro.site
+ 		{imageUrl && (
+ 			<>
+ 				<meta property="og:image" content={imageUrl} />
+-				<meta property="og:image:alt" content={imageAlt ?? description} />
+-				<meta name="twitter:image:alt" content={imageAlt ?? description} />
++				{generatedImage && (
++					<>
++						<meta property="og:image:type" content="image/png" />
++						<meta property="og:image:width" content={String(OG_IMAGE_DIMENSIONS.width)} />
++						<meta property="og:image:height" content={String(OG_IMAGE_DIMENSIONS.height)} />
++					</>
++				)}
++				<meta property="og:image:alt" content={imageAltText} />
++				<meta name="twitter:image:alt" content={imageAltText} />
+ 			</>
+ 		)}
+ 		{schemas.length > 0 && <script type="application/ld+json" set:html={toJsonLd(schemas)} />}
+diff --git a/src/pages/og-images/[...page].png.ts b/src/pages/og-images/[...page].png.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..1789db5cd0bb332d9b4358494040cc0b6e188839
+--- /dev/null
++++ b/src/pages/og-images/[...page].png.ts
+@@ -0,0 +1,18 @@
++// The Open Graph image for each page in `ogImagePages()`, rendered at build time. See
++// _og-utils/renderer.ts, and OgImage.astro for the design. In `astro dev`, open
++// /og-images/home.png to see one.
++import type { APIRoute, GetStaticPaths } from 'astro';
++import { ogImageParam } from '@utils/ogImagePath';
++import { ogImagePages, type OgImagePage } from './_og-utils/pages';
++import { renderOgImage } from './_og-utils/renderer';
++
++export const getStaticPaths = (async () =>
++  (await ogImagePages()).map((page) => ({
++    params: { page: ogImageParam(page.pathname) },
++    props: { page },
++  }))) satisfies GetStaticPaths;
++
++export const GET: APIRoute = async ({ props }) => {
++  const { page } = props as { page: OgImagePage };
++  return renderOgImage(page);
++};
+diff --git a/src/pages/og-images/_og-utils/OgImage.astro b/src/pages/og-images/_og-utils/OgImage.astro
+new file mode 100644
+index 0000000000000000000000000000000000000000..f593dc9253c94983c1281d9319ccd65443e31f00
+--- /dev/null
++++ b/src/pages/og-images/_og-utils/OgImage.astro
+@@ -0,0 +1,90 @@
++---
++// The Open Graph image every page shares the design of: the page's title and description under
++// the site's wordmark, on the site's light theme. Rendered to PNG by Satori (see renderer.ts),
++// which supports a subset of CSS: every element is a flexbox, and there are no custom properties,
++// so the colors come in as props. See DESIGN.md, "Open Graph images".
++import type { OG_IMAGE_COLORS } from './renderer';
++
++export interface Props {
++	title: string;
++	description: string;
++	siteName: string;
++	colors: typeof OG_IMAGE_COLORS;
++}
++
++export const partial = true;
++
++const { title, description, siteName, colors } = Astro.props;
++
++// The home page's title is the site's name; don't repeat it in the wordmark.
++const showWordmark = title !== siteName;
++const titleSize = title.length > 60 ? 64 : title.length > 30 ? 80 : 96;
++---
++
++<div
++	class="root"
++	style={`background-color: ${colors.gray1}; color: ${colors.gray12}; border-top: 16px solid ${colors.primary9};`}
++>
++	{
++		showWordmark && (
++			<div class="wordmark">
++				<svg viewBox="0 0 24 24" width="44" height="44">
++					<path fill={colors.primary9} d="M12 1.5c.6 5.4 3.6 8.9 9.5 10.5-5.9 1.6-8.9 5.1-9.5 10.5-.6-5.4-3.6-8.9-9.5-10.5C8.4 10.4 11.4 6.9 12 1.5Z" />
++				</svg>
++				<span>{siteName}</span>
++			</div>
++		)
++	}
++	<div class="text">
++		{
++			!showWordmark && (
++				<svg viewBox="0 0 24 24" width="96" height="96">
++					<path fill={colors.primary9} d="M12 1.5c.6 5.4 3.6 8.9 9.5 10.5-5.9 1.6-8.9 5.1-9.5 10.5-.6-5.4-3.6-8.9-9.5-10.5C8.4 10.4 11.4 6.9 12 1.5Z" />
++				</svg>
++			)
++		}
++		<h1 class="title" style={`color: ${colors.primary12}; font-size: ${titleSize}px;`}>{title}</h1>
++		<p class="description" style={`color: ${colors.gray11};`}>{description}</p>
++	</div>
++</div>
++
++<style is:inline>
++	div {
++		display: flex;
++	}
++	.root {
++		width: 100%;
++		height: 100%;
++		flex-direction: column;
++		justify-content: space-between;
++		padding: 64px 80px 72px;
++		font-family: 'Figtree';
++	}
++	.wordmark {
++		align-items: center;
++		font-size: 40px;
++		font-weight: 700;
++		letter-spacing: -0.01em;
++	}
++	.wordmark span {
++		margin-left: 16px;
++	}
++	.text {
++		flex-direction: column;
++		margin-top: auto;
++	}
++	.title {
++		margin: 24px 0 0;
++		font-weight: 700;
++		line-height: 1.1;
++		letter-spacing: -0.02em;
++		text-wrap: balance;
++	}
++	.description {
++		margin: 28px 0 0;
++		font-size: 36px;
++		line-height: 1.35;
++		display: block;
++		line-clamp: 2;
++	}
++</style>
+diff --git a/src/pages/og-images/_og-utils/pages.ts b/src/pages/og-images/_og-utils/pages.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..a475b2685f840d01bbf0670e7c136266c48ca956
+--- /dev/null
++++ b/src/pages/og-images/_og-utils/pages.ts
+@@ -0,0 +1,22 @@
++import { SITE_DESCRIPTION, SITE_NAME } from '../../../site';
++
++/** A page that gets its own Open Graph image, with the text to put on it. */
++export interface OgImagePage {
++  /** The page's path, such as `/` or `/posts/hello/`. */
++  pathname: string;
++  title: string;
++  description: string;
++}
++
++let pages: Promise<OgImagePage[]> | undefined;
++
++/**
++ * The pages with their own Open Graph image. `[...page].png.ts` renders an image for each, and
++ * `Base.astro` links it from the page; other pages use the home page's. Add the entries of content
++ * collections here, e.g. `...(await getCollection('posts')).map((post) => ({ pathname:
++ * `/posts/${post.id}/`, title: post.data.title, description: post.data.description }))`.
++ */
++export function ogImagePages(): Promise<OgImagePage[]> {
++  pages ??= Promise.resolve([{ pathname: '/', title: SITE_NAME, description: SITE_DESCRIPTION }]);
++  return pages;
++}
+diff --git a/src/pages/og-images/_og-utils/renderer.ts b/src/pages/og-images/_og-utils/renderer.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..f3a8545a05a3e419604fb734e28970f44b87bf28
+--- /dev/null
++++ b/src/pages/og-images/_og-utils/renderer.ts
+@@ -0,0 +1,64 @@
++import { readFileSync } from 'node:fs';
++import { createRequire } from 'node:module';
++import { getFileSystemBufferCache } from 'lib/cache/BufferCache';
++import OgImageRenderer from 'lib/og-image/OgImageRenderer';
++import { generateRadixColors } from 'lib/plugins/sass/radix-ui-colors/generateRadixColors';
++import { OG_IMAGE_DIMENSIONS } from '@utils/ogImagePath';
++import { SITE_NAME, THEME_COLOR } from '../../../site';
++import OgImage from './OgImage.astro';
++// The template's source goes into each image's cache key, so editing it renders the images again.
++import templateSource from './OgImage.astro?raw';
++
++// Satori reads .woff, .ttf and .otf, but not the .woff2 the site loads, so the images use
++// Fontsource's static files, read from node_modules when the images are rendered at build time.
++const require = createRequire(import.meta.url);
++const font = (file: string) => readFileSync(require.resolve(`@fontsource/figtree/files/${file}`));
++
++/** The same as `$grayColor` in src/styles/theme.scss. */
++const GRAY_COLOR = '#8b8d98';
++
++const { accentScale, grayScale } = generateRadixColors({
++  appearance: 'light',
++  accent: THEME_COLOR,
++  gray: GRAY_COLOR,
++  background: '#ffffff',
++});
++
++/**
++ * The site's light theme colors, by the custom properties they stand for. Images can't follow the
++ * reader's theme, so they're light.
++ */
++export const OG_IMAGE_COLORS = {
++  gray1: grayScale[0],
++  gray2: grayScale[1],
++  gray6: grayScale[5],
++  gray11: grayScale[10],
++  gray12: grayScale[11],
++  primary9: accentScale[8],
++  primary12: accentScale[11],
++};
++
++/**
++ * Renders the Open Graph images with OgImage.astro, caching each in assets-cache/og-images (which CI
++ * keeps between builds and prunes) until its text, the template, the site's name or its colors
++ * change.
++ */
++const renderer = new OgImageRenderer(getFileSystemBufferCache('og-images', './assets-cache/'), {
++  component: OgImage,
++  keySlug: 'og',
++  dimensions: OG_IMAGE_DIMENSIONS,
++  fonts: [
++    { name: 'Figtree', data: font('figtree-latin-400-normal.woff'), weight: 400, style: 'normal' },
++    { name: 'Figtree', data: font('figtree-latin-700-normal.woff'), weight: 700, style: 'normal' },
++  ],
++  images: {},
++});
++
++/** The PNG response for one page's image. */
++export function renderOgImage({ title, description }: { title: string; description: string }) {
++  return renderer.renderOgImage({
++    options: {
++      props: { title, description, siteName: SITE_NAME, colors: OG_IMAGE_COLORS, templateSource },
++    },
++  });
++}
+diff --git a/src/utils/ogImagePath.test.ts b/src/utils/ogImagePath.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..63ef47a4a111aac8642876a4adace4a360aa05ff
+--- /dev/null
++++ b/src/utils/ogImagePath.test.ts
+@@ -0,0 +1,26 @@
++import { describe, expect, it } from 'vitest';
++import { ogImageParam, ogImagePath } from '@utils/ogImagePath';
++
++describe('ogImageParam', () => {
++  it.each([
++    ['/', 'home'],
++    ['', 'home'],
++    ['/index.html', 'home'],
++    ['/about/', 'about'],
++    ['/about', 'about'],
++    ['/posts/hello-world/', 'posts/hello-world'],
++    ['/posts/hello-world.html', 'posts/hello-world'],
++  ])('%s → %s', (pathname, expected) => {
++    expect(ogImageParam(pathname)).toBe(expected);
++  });
++});
++
++describe('ogImagePath', () => {
++  it('serves the home page image at /og-images/home.png', () => {
++    expect(ogImagePath('/')).toBe('/og-images/home.png');
++  });
++
++  it("mirrors the page's path", () => {
++    expect(ogImagePath('/posts/hello-world/')).toBe('/og-images/posts/hello-world.png');
++  });
++});
+diff --git a/src/utils/ogImagePath.ts b/src/utils/ogImagePath.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..068fdca0a5641a30622bcc228d78c16ee5a2f039
+--- /dev/null
++++ b/src/utils/ogImagePath.ts
+@@ -0,0 +1,19 @@
++/** The size of every generated Open Graph image, as `Base.astro` states it in `og:image:width` and `og:image:height`. */
++export const OG_IMAGE_DIMENSIONS = { width: 1200, height: 630 } as const;
++
++/**
++ * The `[...page]` parameter of a page's generated Open Graph image (`src/pages/og-images/`): the
++ * page's path without its slashes, or `home` for the home page.
++ */
++export function ogImageParam(pathname: string): string {
++  const trimmed = pathname.replace(/^\/+|\/+$/g, '').replace(/\.html$/, '');
++  return trimmed === '' || trimmed === 'index' ? 'home' : trimmed;
++}
++
++/**
++ * Where a page's generated Open Graph image is served: `/og-images/home.png` for the home page,
++ * `/og-images/posts/hello.png` for `/posts/hello/`.
++ */
++export function ogImagePath(pathname: string): string {
++  return `/og-images/${ogImageParam(pathname)}.png`;
++}
