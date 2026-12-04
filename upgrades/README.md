@@ -1,6 +1,6 @@
 # Astroflare upgrade recipes
 
-Sites made from Astroflare are copies of it, not forks, so they don't get features added to the template later. Each file in this folder is a **recipe**: the instructions for adding one of those features to an existing site. Coding agents follow them; people can too.
+Sites made from Astroflare are copies of it, not forks, so they don't get features added to the template later. Each numbered Markdown file in this folder is a **recipe**: the instructions for adding one of those features to an existing site. Coding agents follow them; people can too. Newer recipes come with a patch, which git applies to the site first, so the agent starts from the template's own change and only has to finish it where the site differs.
 
 If you're an agent and someone pointed you here from inside a site made from Astroflare, follow [Upgrading a site](#upgrading-a-site). To add one feature to any Astro site, including one that wasn't made from Astroflare, follow [Applying one recipe](#applying-one-recipe). If you're changing Astroflare itself, see [Writing a recipe](#writing-a-recipe).
 
@@ -8,11 +8,13 @@ If you're an agent and someone pointed you here from inside a site made from Ast
 
 ### 1. Find the template
 
-Use a checkout of Astroflare beside the site (`../astroflare`) if there is one, after running `git pull` on its `main` branch. Otherwise make a shallow clone of the public repo into a temporary folder:
+Use a checkout of Astroflare beside the site (`../astroflare`) if there is one, after running `git pull` on its `main` branch. Otherwise clone the public repo into a temporary folder:
 
 ```bash
-git clone --depth 1 https://github.com/tylermercer/astro-cloudflare-starter <temp-folder>
+git clone https://github.com/tylermercer/astro-cloudflare-starter <temp-folder>
 ```
+
+Clone it with its history (not `--depth 1`): applying a recipe's patch needs the older versions of the files it changes.
 
 In the recipes, paths without a prefix (such as `src/utils/env.ts`) are in the template. Copy from there, not from memory: the template's code is the reference, and it's tested. Where a recipe names one of the template's conventions (its constants file, its base layout), use the site's equivalent: see [Template conventions](#template-conventions).
 
@@ -47,11 +49,12 @@ List every recipe that isn't in `astroflare.json`, in number order, with its tit
 
 Work on a new branch. For each chosen recipe, in number order:
 
-1. Follow its **Steps**, adapting to the site as its **Adapting it** section describes. Sites differ from the template in ways no recipe foresees; when that happens, keep to what the recipe is for, and say what you did differently.
-2. Run its **Check**. If it fails and you can't fix it, stop and report. Later recipes may depend on this one.
-3. Add or update the site's AGENTS.md as its **AGENTS.md** section says.
-4. Record the recipe in `astroflare.json`.
-5. Commit, with the recipe's title as the commit subject, so each recipe is one commit.
+1. If it has a patch (`NNNN-slug.patch` beside the recipe), apply it: see [Applying a patch](#applying-a-patch). The patch makes the recipe's changes to the files the site still shares with the template.
+2. Follow its **Steps**, adapting to the site as its **Adapting it** section describes. Where the patch applied, check its changes against the Steps and do what it didn't (it leaves out the lockfile, AGENTS.md and anything outside the code, such as packages to install or settings in a dashboard). Sites differ from the template in ways no recipe foresees; when that happens, keep to what the recipe is for, and say what you did differently.
+3. Run its **Check**. If it fails and you can't fix it, stop and report. Later recipes may depend on this one.
+4. Add or update the site's AGENTS.md as its **AGENTS.md** section says.
+5. Record the recipe in `astroflare.json`.
+6. Commit, with the recipe's title as the commit subject, so each recipe is one commit.
 
 ### 5. Report
 
@@ -68,8 +71,27 @@ For adding one feature to a site, whether or not it was made from Astroflare:
 1. **Find the template** as in [step 1](#1-find-the-template) above, and read the recipe.
 2. **Check its `assumes`.** If the site doesn't meet one (for example, it isn't deployed to Cloudflare Workers and the recipe assumes `cloudflare-workers`), stop and tell the person, unless the recipe's **Adapting it** section covers that case.
 3. **Check its `requires`.** For each required recipe, run that recipe's **Already has it?** check against the site. A requirement is met when the site has the feature, even if it built it differently (its own SEO component can stand in for `0017-page-metadata`). If it isn't met, ask the person whether to apply that recipe first, the same way.
-4. **Apply it** as in [step 4](#4-apply-them), mapping the [template conventions](#template-conventions) to the site's own.
+4. **Apply it** as in [step 4](#4-apply-them), mapping the [template conventions](#template-conventions) to the site's own. Apply the recipe's patch only if the site was made from Astroflare: another site shares too few files with the template for it to merge, so read the patch as a reference instead.
 5. **Record it** in `astroflare.json` if the site has one. If it doesn't, don't create one unless the person wants to track recipes; a site not made from Astroflare may never apply another.
+
+## Applying a patch
+
+A recipe's patch is the diff that added the feature to the template. From inside the site, with the site's changes committed, run the template's script (it needs Node 24 or later, and no install):
+
+```bash
+node <template>/upgrades/apply-patch.ts NNNN-slug
+```
+
+It fetches the template's objects into the site's repository (no branch, nothing merged), so git has the versions of each file the patch starts from, and applies the patch with `git apply --3way`. Then it reports:
+
+- **Applied cleanly:** the site had these files as the template did. Review them like any other change.
+- **Applied with conflicts:** the site changed the same lines. Resolve the conflict markers, keeping the site's changes and what the recipe is for, and `git add` each file. A file the site has reformatted (tabs for spaces, say) conflicts as a whole: take the site's side, and make the patch's change in it by hand.
+- **Left out:** files the site moved or deleted, or (for a file the patch adds) already has. Make those changes by hand, from the recipe's Steps and the patch itself.
+- **Lines naming the template:** its project name (`astroflare`), Workers subdomain (`tmercer`) or theme color (`#CC5500`), which `init.ts` replaced in the site with its own. Change them to the site's.
+
+Conflicts are most likely where an earlier recipe is `applied-differently`, since the patch expects the template's version of it.
+
+Without Node 24, the same thing by hand: `git fetch <template> HEAD`, then `git apply --3way <template>/upgrades/NNNN-slug.patch`. `git apply` applies all or nothing, so add `--exclude=<path>` for each file it says doesn't exist or already exists, until the rest applies.
 
 ## What recipes assume
 
@@ -104,7 +126,8 @@ Any change to Astroflare that a site made from it would want comes with a recipe
 - **File name:** `NNNN-short-slug.md`, numbered one past the highest existing recipe. The number is also the order sites apply them in, so a recipe can only require earlier ones.
 - **Dependency upgrades** are named after the version they reach, such as `upgrade-to-astro-7-4`, and each `requires` the previous upgrade of the same package, so sites apply them in order. Name the main package; list the packages that move with it (such as the Cloudflare adapter and wrangler) in the recipe.
 - **One change per recipe.** If a site might want part of a change without the rest, split it.
-- **Append-only.** Once a recipe is on `main`, sites may have applied it, so don't change what it does. Fix mistakes in its wording, but a later change to the same feature gets a new recipe that describes the difference from the earlier one, and `requires` it.
+- **Append-only.** Once a recipe is on `main`, sites may have applied it, so don't change what it does, or its patch. Fix mistakes in its wording, but a later change to the same feature gets a new recipe that describes the difference from the earlier one, and `requires` it.
+- **Make a patch** when the recipe's PR changes files a site has. Commit the feature, then run `node upgrades/make-patch.ts NNNN-short-slug`, which writes `upgrades/NNNN-short-slug.patch`: the diff from where the branch left `origin/main` to `HEAD`, without the paths `init.ts` deletes, AGENTS.md, `pnpm-lock.yaml` and the PR demo path files (`PATCH_EXCLUDES` in `patches.ts`). If the PR has more than one recipe, give each its own `--from` and `--to` commits. Remake it after any later commit to the feature: the Recipe Patches workflow fails a PR whose patches are out of step with it or leave out a file it changes. A recipe that's only instructions has no patch, and neither do the first 26, which were written after their features were built.
 - **Point at the code; don't paste it.** Name the template files and say what they do and why. Short snippets are fine where the change is a line or two in a file the site has already changed (such as `astro.config.mjs` or a workflow).
 - **Say what it assumes.** List in `assumes` every term from [What recipes assume](#what-recipes-assume) the recipe can't work without. If a site without it could still use part of the recipe, say how under **Adapting it**. A new kind of assumption needs a new term, added to that table and to `ASSUMPTIONS` in `recipes.test.ts`.
 - **Opt-in recipes** (`opt-in: true`) are for features that not every site should have, so they're applied only when the person asks for them. Since every site starts with all of the template's features, these are rare: features in the template are removed on request rather than declined up front.

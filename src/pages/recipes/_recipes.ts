@@ -23,6 +23,8 @@ export interface RecipeModule {
 export interface Recipe extends RecipeMeta {
   /** The recipe rendered to HTML, with links to other recipes and to the template's files. */
   html: string;
+  /** Whether it comes with a patch (`upgrades/<id>.patch`). */
+  hasPatch: boolean;
 }
 
 /**
@@ -54,6 +56,9 @@ export const recipeNumber = (id: string) => id.slice(0, 4);
 /** The recipe's file in the template's repository. */
 export const recipeSourceUrl = (id: string) => `${TEMPLATE_REPO_URL}/blob/main/upgrades/${id}.md`;
 
+/** The recipe's patch in the template's repository. */
+export const recipePatchUrl = (id: string) => `${TEMPLATE_REPO_URL}/blob/main/upgrades/${id}.patch`;
+
 /**
  * Makes a rendered recipe's links work on the site: a recipe named in code (`0017-page-metadata`)
  * links to its page, and relative links (to README.md or other files in upgrades/) go to the file
@@ -72,12 +77,20 @@ export function linkRecipeHtml(html: string, ids: ReadonlySet<string>): string {
     });
 }
 
-/** Every recipe, in number order. */
-export async function loadRecipes(modules: Record<string, RecipeModule>): Promise<Recipe[]> {
+/**
+ * Every recipe, in number order. `patchPaths` are the paths of the patches in upgrades/, such as
+ * `../../../upgrades/0027-some-feature.patch`.
+ */
+export async function loadRecipes(modules: Record<string, RecipeModule>, patchPaths: string[] = []): Promise<Recipe[]> {
+  const patchIds = new Set(patchPaths.map((path) => path.replace(/^.*\//, '').replace(/\.patch$/, '')));
   const metas = Object.values(modules).map((module) => ({ module, meta: recipeMeta(module.frontmatter) }));
   const ids = new Set(metas.map(({ meta }) => meta.id));
   const recipes = await Promise.all(
-    metas.map(async ({ module, meta }) => ({ ...meta, html: linkRecipeHtml(await module.compiledContent(), ids) })),
+    metas.map(async ({ module, meta }) => ({
+      ...meta,
+      html: linkRecipeHtml(await module.compiledContent(), ids),
+      hasPatch: patchIds.has(meta.id),
+    })),
   );
   return recipes.sort((a, b) => a.id.localeCompare(b.id));
 }

@@ -3,9 +3,11 @@
 // folder, test included, when a site is made from the template.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { isExcluded, parsePatch } from "./patches";
 
 const dir = new URL("./", import.meta.url);
 const files = readdirSync(dir).filter((name) => /^\d{4}-.*\.md$/.test(name)).sort();
+const patches = readdirSync(dir).filter((name) => name.endsWith(".patch")).sort();
 
 /** The terms a recipe's `assumes` may use, each explained in README.md's "What recipes assume". */
 const ASSUMPTIONS = ["astro", "cloudflare-workers", "github-actions", "pnpm", "lib-submodule", "claude-code"];
@@ -94,6 +96,32 @@ describe("upgrade recipes", () => {
         const withoutCode = text.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, "");
         const headings = [...withoutCode.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
         expect(headings).toEqual(REQUIRED_SECTIONS);
+      });
+    });
+  }
+
+  for (const name of patches) {
+    describe(name, () => {
+      const patchFiles = parsePatch(readFileSync(new URL(name, dir), "utf-8"));
+
+      it("belongs to a recipe", () => {
+        expect(files).toContain(name.replace(/\.patch$/, ".md"));
+      });
+
+      it("changes files, with the full hash of each version, for a three-way merge", () => {
+        expect(patchFiles.length).toBeGreaterThan(0);
+        for (const file of patchFiles) {
+          for (const hash of [file.before, file.after]) {
+            if (hash !== undefined) expect(hash).toMatch(/^[0-9a-f]{40,64}$/);
+          }
+        }
+      });
+
+      it("leaves out the paths patches leave out", () => {
+        for (const file of patchFiles) {
+          expect(isExcluded(file.oldPath), file.oldPath).toBe(false);
+          expect(isExcluded(file.newPath), file.newPath).toBe(false);
+        }
       });
     });
   }

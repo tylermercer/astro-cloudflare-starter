@@ -1,0 +1,37 @@
+name: Recipe Patches
+
+# Template only: init.ts deletes this workflow when a site is made from the template.
+#
+# Checks the patches a pull request adds to upgrades/ (see upgrades/README.md, "Writing a recipe"):
+# that each is in step with the PR's last commit, that together they cover every file the PR changes
+# that a site would have, and that the PR changes no patch already on main.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: recipe-patches-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: github.repository == 'tylermercer/astro-cloudflare-starter'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # The PR's own commit, not its merge with main, which the patches weren't made from.
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Check the patches the PR adds
+        run: node upgrades/make-patch.ts --check --base origin/${{ github.base_ref }}

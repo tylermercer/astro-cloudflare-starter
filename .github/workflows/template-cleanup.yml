@@ -56,7 +56,7 @@ jobs:
       - name: Check nothing template-only is left
         run: |
           test -f astroflare.json
-          for path in upgrades src/pages/recipes .github/workflows/template-cleanup.yml scripts/check-template-cleanup.ts; do
+          for path in upgrades src/pages/recipes .github/workflows/template-cleanup.yml .github/workflows/recipe-patches.yml scripts/check-template-cleanup.ts; do
             if [ -e "$path" ]; then echo "::error::$path should have been removed"; exit 1; fi
           done
           # A marker counts only alone on its line, as stripTemplateOnly reads them.

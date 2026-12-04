@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { linkRecipeHtml, loadRecipes, recipeMeta, recipeSourceUrl } from './_recipes';
+import { linkRecipeHtml, loadRecipes, recipeMeta, recipePatchUrl, recipeSourceUrl } from './_recipes';
 
 const ids = new Set(['0008-environment-helpers', '0017-page-metadata']);
 
@@ -79,8 +79,28 @@ describe('loadRecipes', () => {
     expect(recipes[1]?.html).toContain('href="/recipes/0008-environment-helpers/"');
   });
 
+  it('marks the recipes that have patches', async () => {
+    const module = (id: string) => ({
+      frontmatter: { id, title: id, added: '2026-12-03' },
+      compiledContent: () => '',
+    });
+    const recipes = await loadRecipes(
+      { a: module('0008-environment-helpers'), b: module('0017-page-metadata') },
+      ['../../../upgrades/0017-page-metadata.patch'],
+    );
+    expect(recipes.map((recipe) => recipe.hasPatch)).toEqual([false, true]);
+  });
+
   it('is empty without recipes', async () => {
     expect(await loadRecipes({})).toEqual([]);
+  });
+});
+
+describe('recipePatchUrl', () => {
+  it("points at the recipe's patch on GitHub", () => {
+    expect(recipePatchUrl('0027-some-feature')).toBe(
+      'https://github.com/tylermercer/astro-cloudflare-starter/blob/main/upgrades/0027-some-feature.patch',
+    );
   });
 });
 
