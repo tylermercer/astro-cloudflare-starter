@@ -4,6 +4,7 @@ import Layout from '@layouts/Base.astro';
 import { allRecipes } from './_allRecipes';
 import { TEMPLATE_REPO_URL } from '../../../scripts/initSteps';
 import { recipeNumber } from './_recipes';
+import RecipePrompts from './_RecipePrompts.astro';
 
 const recipes = await allRecipes();
 const terms = [...new Set(recipes.flatMap((recipe) => recipe.assumes))].sort();
@@ -20,11 +21,19 @@ const readmeUrl = `${TEMPLATE_REPO_URL}/blob/main/upgrades/README.md`;
 			<h1>Bring Astroflare's features to your site</h1>
 			<p class="u-step-1 u-muted lead">
 				Each recipe tells a coding agent how to add one feature to an existing site: one made from an
-				older version of Astroflare, or any Astro site that meets what the recipe assumes. Point your
-				agent at the <a href={readmeUrl}>recipes README</a> and tell it which recipes you want, or ask
-				it to bring the site up to date.
+				older version of Astroflare, or any Astro site that meets what the recipe assumes. Agents
+				follow the <a href={readmeUrl}>recipes README</a>.
 			</p>
 		</header>
+
+		<section class="l-stack l-space-s" aria-labelledby="prompts-heading">
+			<h2 id="prompts-heading" class="h3">Ask your agent</h2>
+			<p class="u-muted">
+				Copy the prompt that fits your site into your coding agent, from inside the site's
+				repository. Each recipe's page has these prompts with the recipe filled in.
+			</p>
+			<RecipePrompts />
+		</section>
 
 		<fieldset class="filter l-cluster l-space-s" data-filter hidden>
 			<legend>Show recipes for a site that has</legend>

@@ -30,8 +30,7 @@ export function recipePrompts(recipe?: PromptRecipe): RecipePrompt[] {
       label: 'Update a site made from Astroflare',
       text:
         `This site was made from Astroflare (${TEMPLATE_REPO_URL}), and astroflare.json records the upgrade recipes it has. ` +
-        `Bring it up to date by following "Upgrading a site" in the template's ${README}. ` +
-        `Before changing anything, list the recipes it doesn't have yet and which you'd apply, and wait for me to confirm.`,
+        `Bring it up to date by following "Upgrading a site" in the template's ${README}.`,
     },
     {
       label: 'Add one recipe to a site made from Astroflare',
@@ -44,7 +43,7 @@ export function recipePrompts(recipe?: PromptRecipe): RecipePrompt[] {
       text:
         `This site was made from an older version of Astroflare (${TEMPLATE_REPO_URL}), before it had upgrade recipes, so it has no astroflare.json. ` +
         `Bring it up to date by following "Upgrading a site" in the template's ${README}. ` +
-        `Start by checking which recipes the site already has and creating astroflare.json, then show me the results and the recipes you'd apply, and wait for me to confirm.`,
+        `Start by checking which recipes the site already has and creating astroflare.json, then show me the results and wait for me to confirm them, as it says.`,
     },
     {
       label: 'Add one recipe to any other Astro site',
