@@ -102,7 +102,8 @@ describe("upgrade recipes", () => {
 
   for (const name of patches) {
     describe(name, () => {
-      const patchFiles = parsePatch(readFileSync(new URL(name, dir), "utf-8"));
+      const patchText = readFileSync(new URL(name, dir), "utf-8");
+      const patchFiles = parsePatch(patchText);
 
       it("belongs to a recipe", () => {
         expect(files).toContain(name.replace(/\.patch$/, ".md"));
@@ -115,6 +116,10 @@ describe("upgrade recipes", () => {
             if (hash !== undefined) expect(hash).toMatch(/^[0-9a-f]{40,64}$/);
           }
         }
+      });
+
+      it("has no template-only blocks, which init.ts removes from sites", () => {
+        expect(patchText).not.toMatch(/^[ +-]\s*<!-- template-only:(start|end) -->\s*$/m);
       });
 
       it("leaves out the paths patches leave out", () => {

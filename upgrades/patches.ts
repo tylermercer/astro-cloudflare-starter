@@ -4,7 +4,12 @@
  * rest of upgrades/. Both scripts run with plain Node (no install), so imports here name `.ts` files
  * and use only type annotations Node can strip.
  */
-import { TEMPLATE_ONLY_PATHS, TEMPLATE_THEME_COLOR } from "../scripts/initSteps.ts";
+import {
+  stripTemplateOnly,
+  TEMPLATE_MARKED_FILES,
+  TEMPLATE_ONLY_PATHS,
+  TEMPLATE_THEME_COLOR,
+} from "../scripts/initSteps.ts";
 
 /**
  * Paths a patch leaves out: the template-only paths `init.ts` deletes (the recipe itself among
@@ -13,6 +18,20 @@ import { TEMPLATE_ONLY_PATHS, TEMPLATE_THEME_COLOR } from "../scripts/initSteps.
  * own), and the PR demo path files. A trailing `*` matches any ending.
  */
 export const PATCH_EXCLUDES = [...TEMPLATE_ONLY_PATHS, "AGENTS.md", "pnpm-lock.yaml", ".env.pr-deploy.*"];
+
+/**
+ * A file's text as `init.ts` leaves it in a new site: without its template-only blocks, if it's
+ * one of the files `init.ts` strips them from. Patches diff these versions, so they don't bring the
+ * blocks back, and their three-way merges start from what the site has.
+ */
+export function siteVersion(path: string, text: string): string {
+  return TEMPLATE_MARKED_FILES.includes(path) ? stripTemplateOnly(text) : text;
+}
+
+/** Whether `init.ts` strips template-only blocks from this file. */
+export function isMarkedFile(path: string): boolean {
+  return TEMPLATE_MARKED_FILES.includes(path);
+}
 
 /** The pathspecs for `git diff` that leave out `PATCH_EXCLUDES`. */
 export function diffPathspecs(): string[] {
