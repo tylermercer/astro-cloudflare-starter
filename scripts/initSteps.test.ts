@@ -11,12 +11,18 @@ import {
   replaceThemeColor,
   stripTemplateOnly,
   TEMPLATE_MARKED_FILES,
+  isTemplateOnlyStart,
   TEMPLATE_ONLY_PATHS,
   TEMPLATE_REPO_URL,
   TEMPLATE_THEME_COLOR,
 } from "./initSteps";
 
 describe("stripTemplateOnly", () => {
+  it("removes blocks marked with line comments, as in an Astro file's frontmatter", () => {
+    const text = ["---", "import A from './A';", "// template-only:start", "import B from './B';", "// template-only:end", "---", "<A />"].join("\n");
+    expect(stripTemplateOnly(text)).toBe(["---", "import A from './A';", "---", "<A />"].join("\n"));
+  });
+
   it("returns text without markers unchanged", () => {
     expect(stripTemplateOnly("# Title\n\nBody\n")).toBe("# Title\n\nBody\n");
   });
@@ -160,7 +166,7 @@ describe.skipIf(!isTemplate)("template-only files", () => {
     const marked = tracked.filter((path) => {
       if (isTemplateOnly(path) || !/\.(md|astro|ts|mjs|scss|html)$/.test(path)) return false;
       const lines = readFileSync(new URL(path, root), "utf-8").split("\n");
-      return lines.some((line) => line.trim() === "<!-- template-only:start -->");
+      return lines.some(isTemplateOnlyStart);
     });
     expect(marked.sort()).toEqual([...TEMPLATE_MARKED_FILES].sort());
   });

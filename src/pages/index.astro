@@ -1,5 +1,8 @@
 ---
 import Layout from '@layouts/Base.astro';
+// template-only:start
+import RecipePrompts from './recipes/_RecipePrompts.astro';
+// template-only:end
 
 const steps = Array.from({ length: 12 }, (_, i) => i + 1);
 ---
@@ -65,10 +68,16 @@ cd your-new-repo</code></pre>
 			<h3>An existing Astro site on Cloudflare Workers</h3>
 			<p>
 				You don't need to start over. Each feature comes with an upgrade recipe: instructions a
-				coding agent can follow to add it to a site that wasn't made from this template. Browse them
-				in the <a href="https://github.com/tylermercer/astro-cloudflare-starter/tree/main/upgrades">upgrades folder</a>, and ask your agent for the ones you want:
+				coding agent can follow to add it to a site made from an older version of this template, or
+				to one that wasn't made from it. Browse them in the <a href="https://github.com/tylermercer/astro-cloudflare-starter/tree/main/upgrades">upgrades folder</a>.
 			</p>
-			<pre class="prompt"><code>Apply the page-metadata recipe from https://github.com/tylermercer/astro-cloudflare-starter, following "Applying one recipe" in its upgrades/README.md.</code></pre>
+			<!-- template-only:start -->
+			<p>
+				Or browse them on the <a href="/recipes/">recipes page</a>, and give your agent the prompt
+				that fits your site. Each recipe's page has these prompts with the recipe filled in.
+			</p>
+			<RecipePrompts />
+			<!-- template-only:end -->
 			<p>
 				Each recipe says what it assumes, such as GitHub Actions or pnpm, and how to adapt it
 				when a site does things differently.
@@ -161,9 +170,6 @@ cd your-new-repo</code></pre>
 		--l-grid-min: 18rem;
 		padding: 0;
 		list-style: none;
-	}
-	.prompt {
-		white-space: pre-wrap;
 	}
 	.getting-started {
 		/* Clear the sticky header when the hero's button jumps here. */

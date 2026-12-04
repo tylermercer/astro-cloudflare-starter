@@ -119,7 +119,7 @@ describe("upgrade recipes", () => {
       });
 
       it("has no template-only blocks, which init.ts removes from sites", () => {
-        expect(patchText).not.toMatch(/^[ +-]\s*<!-- template-only:(start|end) -->\s*$/m);
+        expect(patchText).not.toMatch(/^[ +-]\s*(<!-- template-only:(start|end) -->|\/\/ template-only:(start|end))\s*$/m);
       });
 
       it("leaves out the paths patches leave out", () => {
