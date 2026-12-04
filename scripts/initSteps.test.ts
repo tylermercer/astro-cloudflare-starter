@@ -9,12 +9,14 @@ import {
   recipeIds,
   removeRepoGuard,
   replaceThemeColor,
+  setSiteUrl,
   stripTemplateOnly,
   TEMPLATE_MARKED_FILES,
   isTemplateOnlyStart,
   TEMPLATE_ONLY_PATHS,
   TEMPLATE_REPO_URL,
   TEMPLATE_THEME_COLOR,
+  workersDevUrl,
 } from "./initSteps";
 
 describe("stripTemplateOnly", () => {
@@ -139,6 +141,29 @@ describe("removeRepoGuard", () => {
   });
 });
 
+describe("workersDevUrl", () => {
+  it("builds the workers.dev URL from the project name and the account's subdomain", () => {
+    expect(workersDevUrl("my-site", "me")).toBe("https://my-site.me.workers.dev");
+  });
+});
+
+describe("setSiteUrl", () => {
+  it("replaces the site URL and nothing else", () => {
+    const config = "export default defineConfig({\n  site: 'https://astroflare.tylermercer.net',\n  env: {},\n});\n";
+    expect(setSiteUrl(config, "https://my-site.me.workers.dev")).toBe(
+      "export default defineConfig({\n  site: 'https://my-site.me.workers.dev',\n  env: {},\n});\n",
+    );
+  });
+
+  it("keeps double quotes", () => {
+    expect(setSiteUrl('  site: "https://a.example",\n', "https://b.example")).toBe('  site: "https://b.example",\n');
+  });
+
+  it("throws when the config has no site", () => {
+    expect(() => setSiteUrl("export default defineConfig({});\n", "https://b.example")).toThrow(/site/);
+  });
+});
+
 describe("replaceThemeColor", () => {
   it("replaces the template's color in any case", () => {
     expect(replaceThemeColor(`fill="${TEMPLATE_THEME_COLOR}" "#cc5500"`, "#123ABC")).toBe('fill="#123ABC" "#123ABC"');
@@ -164,11 +189,32 @@ describe.skipIf(!isTemplate)("template-only files", () => {
   it("lists every file with template-only markers, so init.ts strips them all", () => {
     const tracked = execSync("git ls-files", { cwd: root, encoding: "utf-8" }).split("\n").filter(Boolean);
     const marked = tracked.filter((path) => {
-      if (isTemplateOnly(path) || !/\.(md|astro|ts|mjs|scss|html)$/.test(path)) return false;
+      if (isTemplateOnly(path) || !/\.(md|astro|ts|mjs|scss|html|jsonc)$/.test(path)) return false;
       const lines = readFileSync(new URL(path, root), "utf-8").split("\n");
       return lines.some(isTemplateOnlyStart);
     });
     expect(marked.sort()).toEqual([...TEMPLATE_MARKED_FILES].sort());
+  });
+
+  it("gives the template's Astro config a site that setSiteUrl can replace", () => {
+    const config = readFileSync(new URL("astro.config.mjs", root), "utf-8");
+    expect(setSiteUrl(config, "https://my-site.me.workers.dev")).toContain("site: 'https://my-site.me.workers.dev',");
+  });
+
+  it("strips the template's custom domain from wrangler.jsonc, leaving valid JSONC", () => {
+    const wrangler = readFileSync(new URL("wrangler.jsonc", root), "utf-8");
+    const stripped = stripTemplateOnly(wrangler);
+    expect(wrangler).toContain("astroflare.tylermercer.net");
+    expect(stripped).not.toContain("tylermercer.net");
+    expect(stripped).not.toContain('"routes"');
+    expect(stripped).not.toContain('"workers_dev"');
+    // Drop comment lines and trailing commas, which JSONC allows, then parse what's left as JSON.
+    const json = stripped
+      .split("\n")
+      .filter((line) => !line.trim().startsWith("//"))
+      .join("\n")
+      .replace(/,(\s*[}\]])/g, "$1");
+    expect(() => JSON.parse(json)).not.toThrow();
   });
 
   it("strips the recipes link, the template's license and its author credit from the layout", () => {

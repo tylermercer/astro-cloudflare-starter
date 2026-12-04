@@ -29,6 +29,10 @@ describe("cleanUpTemplate", () => {
       "src/pages/index.astro",
       "---\n// template-only:start\nimport RecipePrompts from './recipes/_RecipePrompts.astro';\n// template-only:end\n---\n<main>\n<!-- template-only:start -->\n<RecipePrompts />\n<!-- template-only:end -->\n</main>\n",
     );
+    write(
+      "wrangler.jsonc",
+      '{\n  "name": "site",\n  // template-only:start\n  "routes": [{ "pattern": "astroflare.tylermercer.net", "custom_domain": true }],\n  // template-only:end\n  "preview_urls": true\n}\n',
+    );
   });
 
   afterEach(() => rmSync(root, { recursive: true, force: true }));
@@ -42,6 +46,7 @@ describe("cleanUpTemplate", () => {
     cleanUpTemplate(root);
     expect(read("src/layouts/Base.astro")).toBe("<nav>\n</nav>\n");
     expect(read("src/pages/index.astro")).toBe("---\n---\n<main>\n</main>\n");
+    expect(read("wrangler.jsonc")).toBe('{\n  "name": "site",\n  "preview_urls": true\n}\n');
     expect(read("AGENTS.md")).not.toContain("Template notes");
     expect(read("AGENTS.md")).toContain("Astroflare");
   });

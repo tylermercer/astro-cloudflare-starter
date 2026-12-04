@@ -23,7 +23,13 @@ export const TEMPLATE_ONLY_PATHS = [
 ];
 
 /** Files with `template-only` blocks, which `init.ts` strips with `stripTemplateOnly`. */
-export const TEMPLATE_MARKED_FILES = ["AGENTS.md", "src/layouts/Base.astro", "src/pages/index.astro"];
+export const TEMPLATE_MARKED_FILES = [
+  "AGENTS.md",
+  "src/layouts/Base.astro",
+  "src/pages/index.astro",
+  // The template's own custom domain.
+  "wrangler.jsonc",
+];
 
 const START_MARKER = "<!-- template-only:start -->";
 const END_MARKER = "<!-- template-only:end -->";
@@ -120,6 +126,21 @@ export function removeRepoGuard(workflow: string): string {
     /\n[ \t]*if: github\.repository == 'tylermercer\/astro-cloudflare-starter' # prevents failure before init; removed via init\.ts/g,
     "",
   );
+}
+
+/** A new site's address before it has a custom domain: `https://<project>.<subdomain>.workers.dev`. */
+export function workersDevUrl(projectName: string, subdomain: string): string {
+  return `https://${projectName}.${subdomain}.workers.dev`;
+}
+
+/**
+ * Sets the `site` URL in the Astro config, replacing the template's own (its custom domain), so a
+ * new site's canonical and Open Graph URLs name the site. Throws if the config has no `site`.
+ */
+export function setSiteUrl(astroConfig: string, url: string): string {
+  const pattern = /^(\s*site:\s*)(['"]).*?\2,/m;
+  if (!pattern.test(astroConfig)) throw new Error("Found no `site:` line in the Astro config.");
+  return astroConfig.replace(pattern, (_, prefix: string, quote: string) => `${prefix}${quote}${url}${quote},`);
 }
 
 /** The command that opens a URL in the default browser on this platform. */

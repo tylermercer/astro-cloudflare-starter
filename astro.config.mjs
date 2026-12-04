@@ -12,7 +12,8 @@ import serviceWorker from './src/integrations/serviceWorker.ts';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://astroflare.tmercer.workers.dev',
+  // The site's address, which canonical, sitemap and Open Graph URLs start with.
+  site: 'https://astroflare.tylermercer.net',
   env: {
     schema: {
       // The commit being built, logged in the browser console. Set by CI.
