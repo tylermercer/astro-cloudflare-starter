@@ -20,8 +20,25 @@ const steps = Array.from({ length: 12 }, (_, i) => i + 1);
 			</div>
 		</section>
 
+		<section class="l-stack l-space-m" aria-labelledby="features-heading">
+			<h2 id="features-heading">What's included</h2>
+			<ul class="l-grid l-space-m features">
+				<li><strong>Static by default.</strong> Pages are built ahead of time, and any route can opt in to server rendering with <code>export const prerender = false</code>.</li>
+				<li><strong>Deploys from GitHub Actions.</strong> Each push to <code>main</code> is type checked, tested and deployed to Cloudflare Workers.</li>
+				<li><strong>Pull request previews.</strong> Each pull request is deployed as a Workers Preview, with a comment linking to the page it changes.</li>
+				<li><strong>Feature flags.</strong> Keep unfinished work off, on everywhere but production, or live.</li>
+				<li><strong>Search and link previews.</strong> Titles, descriptions, canonical links, Open Graph tags, schema.org data and a sitemap.</li>
+				<li><strong>Icons from one SVG.</strong> The favicons, app icons and web app manifest are generated from it, in your theme color.</li>
+				<li><strong>Fonts without layout shift.</strong> Self-hosted Figtree, with a fallback font sized to match it.</li>
+				<li><strong>Offline reading.</strong> A service worker keeps the pages a reader opens, so they still open without a connection.</li>
+				<li><strong>Ready for coding agents.</strong> <code>AGENTS.md</code> and <code>DESIGN.md</code> describe the project, and secrets stay out of their reach.</li>
+				<li><strong>Upgrade recipes.</strong> Features added to the template later come with instructions for bringing them into your site.</li>
+			</ul>
+		</section>
+
 		<section id="getting-started" class="l-stack l-space-m getting-started" aria-labelledby="start-heading">
 			<h2 id="start-heading">Getting started</h2>
+			<h3>A new site</h3>
 			<ol class="l-stack l-space-s">
 				<li>
 					<strong>Use this repo as a template</strong> with the "Use this template" button on
@@ -44,6 +61,17 @@ cd your-new-repo</code></pre>
 			<p>
 				The script installs the dependencies with pnpm, sets your project's name and theme color,
 				and adds the GitHub secrets that let GitHub Actions deploy the site to Cloudflare.
+			</p>
+			<h3>An existing Astro site on Cloudflare Workers</h3>
+			<p>
+				You don't need to start over. Each feature comes with an upgrade recipe: instructions a
+				coding agent can follow to add it to a site that wasn't made from this template. Browse them
+				in the <a href="https://github.com/tylermercer/astro-cloudflare-starter/tree/main/upgrades">upgrades folder</a>, and ask your agent for the ones you want:
+			</p>
+			<pre class="prompt"><code>Apply the page-metadata recipe from https://github.com/tylermercer/astro-cloudflare-starter, following "Applying one recipe" in its upgrades/README.md.</code></pre>
+			<p>
+				Each recipe says what it assumes, such as GitHub Actions or pnpm, and how to adapt it
+				when a site does things differently.
 			</p>
 		</section>
 		<section class="l-stack l-space-m" aria-labelledby="system-heading">
@@ -129,6 +157,14 @@ cd your-new-repo</code></pre>
 		color: var(--primary-11);
 	}
 
+	.features {
+		--l-grid-min: 18rem;
+		padding: 0;
+		list-style: none;
+	}
+	.prompt {
+		white-space: pre-wrap;
+	}
 	.getting-started {
 		/* Clear the sticky header when the hero's button jumps here. */
 		scroll-margin-block-start: var(--space-3xl);
