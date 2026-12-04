@@ -18,6 +18,8 @@ export const TEMPLATE_ONLY_PATHS = [
   "scripts/check-template-cleanup.ts",
   // CI that checks the patches recipes come with.
   ".github/workflows/recipe-patches.yml",
+  // The agent that reviews recipes before they merge.
+  ".claude/agents/recipe-reviewer.md",
 ];
 
 /** Files with `template-only` blocks, which `init.ts` strips with `stripTemplateOnly`. */
