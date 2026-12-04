@@ -4,6 +4,8 @@ import {
   removeRepoGuard,
   openCommand,
   replaceThemeColor,
+  setSiteUrl,
+  workersDevUrl,
   TEMPLATE_REPO_URL,
 } from "./initSteps";
 import { cleanUpTemplate } from "./templateCleanup";
@@ -55,6 +57,8 @@ async function main() {
   const themeColor = prompt("Enter a theme color Hex code (e.g. #CC5500, you can change this later):", "#CC5500");
   if (!themeColor) throw new Error("Theme color is required.");
 
+  const deployUrl = workersDevUrl(newProjectName, cfSubdomain);
+
   console.log(`\x1b[34m[1/5]\x1b[0m Customizing project...`);
   
   const workflows = readdirSync("./.github/workflows")
@@ -74,6 +78,10 @@ async function main() {
       content = content.replaceAll(TEMPLATE_SUBDOMAIN, cfSubdomain);
       if (workflows.includes(path)) {
         content = removeRepoGuard(content);
+      }
+      // The template's site is on its own custom domain; a new site starts on workers.dev.
+      if (path === "./astro.config.mjs") {
+        content = setSiteUrl(content, deployUrl);
       }
       writeFileSync(path, content);
     } catch (e) {
@@ -147,7 +155,6 @@ async function main() {
   await $`git push`;
 
   // 5. Polling with 5-minute Timeout
-  const deployUrl = `https://${newProjectName}.${cfSubdomain}.workers.dev`;
   console.log(`\x1b[34m[5/5]\x1b[0m Waiting for deployment at ${deployUrl}...`);
 
   const startTime = Date.now();
