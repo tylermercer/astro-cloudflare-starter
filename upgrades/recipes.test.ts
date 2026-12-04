@@ -10,7 +10,7 @@ const files = readdirSync(dir).filter((name) => /^\d{4}-.*\.md$/.test(name)).sor
 const patches = readdirSync(dir).filter((name) => name.endsWith(".patch")).sort();
 
 /** The terms a recipe's `assumes` may use, each explained in README.md's "What recipes assume". */
-const ASSUMPTIONS = ["astro", "cloudflare-workers", "github-actions", "pnpm", "lib-submodule", "claude-code"];
+const ASSUMPTIONS = ["astro", "cloudflare-pages", "cloudflare-workers", "github-actions", "pnpm", "lib-submodule", "claude-code"];
 
 const REQUIRED_SECTIONS = [
   "What and why",
@@ -56,9 +56,10 @@ describe("upgrade recipes", () => {
     for (const term of ASSUMPTIONS) expect(readme).toContain(`| \`${term}\` |`);
   });
 
-  it("are numbered from 0001 with no gaps", () => {
+  // 0000 moves a site from Cloudflare Pages to Workers, which the rest assume, so it comes first.
+  it("are numbered from 0000 with no gaps", () => {
     files.forEach((name, index) => {
-      expect(name.slice(0, 4)).toBe(String(index + 1).padStart(4, "0"));
+      expect(name.slice(0, 4)).toBe(String(index).padStart(4, "0"));
     });
   });
 
