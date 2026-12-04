@@ -8,7 +8,7 @@ If you're an agent and someone pointed you here from inside a site made from Ast
 
 ### 1. Find the template
 
-Use a checkout of Astroflare beside the site (`../astroflare`) if there is one, after running `git pull` on its `main` branch. Otherwise clone the public repo into a temporary folder:
+Use a checkout of Astroflare beside the site (`../astroflare`) if there is one and it's on `main` with no uncommitted changes, after running `git pull` on it. If it's on another branch, or has changes, someone may be working in it: leave it alone, and clone instead. Otherwise clone the public repo into a temporary folder:
 
 ```bash
 git clone https://github.com/tylermercer/astro-cloudflare-starter <temp-folder>
@@ -75,7 +75,7 @@ For adding one feature to a site, whether or not it was made from Astroflare:
 1. **Find the template** as in [step 1](#1-find-the-template) above, and read the recipe.
 2. **Check its `assumes`.** If the site doesn't meet one (for example, it isn't deployed to Cloudflare Workers and the recipe assumes `cloudflare-workers`), stop and tell the person, unless the recipe's **Adapting it** section covers that case.
 3. **Check its `requires`.** For each required recipe, run that recipe's **Already has it?** check against the site. A requirement is met when the site has the feature, even if it built it differently (its own SEO component can stand in for `0017-page-metadata`). If it isn't met, ask the person whether to apply that recipe first, the same way.
-4. **Apply it** as in [step 4](#4-apply-them), mapping the [template conventions](#template-conventions) to the site's own. Apply the recipe's patch only if the site was made from Astroflare: another site shares too few files with the template for it to merge, so read the patch as a reference instead.
+4. **Apply it** as in [step 4](#4-apply-them), mapping the [template conventions](#template-conventions) to the site's own. Apply the recipe's patch if the site was made from Astroflare, or has an `astroflare.json` (it has been upgraded with recipes, so it shares their files with the template, even if it predates it): conflicts there are ordinary, and [Applying a patch](#applying-a-patch) says how to resolve them. Any other site shares too few files with the template for the patch to merge, so read the patch as a reference instead.
 5. **Record it** in `astroflare.json` if the site has one. If it doesn't, don't create one unless the person wants to track recipes; a site not made from Astroflare may never apply another.
 
 ## Applying a patch
