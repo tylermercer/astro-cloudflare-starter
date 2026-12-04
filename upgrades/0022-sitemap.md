@@ -43,7 +43,7 @@ The build writes a sitemap (`dist/client/sitemap-index.xml` or `sitemap.xml`).
 
 ## AGENTS.md
 
-Where AGENTS.md says to pass `noindex` for pages kept out of search results, add:
+Where AGENTS.md says to pass `noindex` for pages kept out of search results (or, if it has no "Page Metadata" section, in its section on page metadata or search, or a new one), add:
 
 ```markdown
 Also add their paths to `UNLISTED_PATHS` in `src/utils/isSitemapPage.ts`, so `@astrojs/sitemap` leaves them out of the sitemap.

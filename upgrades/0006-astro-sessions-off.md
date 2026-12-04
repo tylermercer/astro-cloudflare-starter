@@ -21,9 +21,10 @@ Unless told otherwise, the Cloudflare adapter configures Astro sessions with a `
 
 ## Steps
 
-1. Check whether the site uses sessions: search `src/` for `Astro.session` and `context.session`. If it does, stop and ask the person (see below).
-2. Add `session: false` at the top level of the config, with the template's comment.
-3. If the site has a script that strips the `SESSION` binding from the built wrangler config after the build (some sites have `scripts/fix-wrangler-config.js`), remove it and its call from the `build` script: `session: false` makes it unnecessary. Check the build output before and after to be sure nothing else it did is lost.
+1. Check the site's Astro version (`pnpm list astro`). `session: false` needs Astro 7.2 or later: 7.0 and 7.1 reject it with "Expected type object, received boolean". On an older Astro, apply `0015-upgrade-to-astro-7-4` first.
+2. Check whether the site uses sessions: search `src/` for `Astro.session` and `context.session`. If it does, stop and ask the person (see below).
+3. Add `session: false` at the top level of the config, with the template's comment.
+4. If the site has a script that strips the `SESSION` binding from the built wrangler config after the build (some sites have `scripts/fix-wrangler-config.js`), remove it and its call from the `build` script: `session: false` makes it unnecessary. Check the build output before and after to be sure nothing else it did is lost.
 
 ## Adapting it
 

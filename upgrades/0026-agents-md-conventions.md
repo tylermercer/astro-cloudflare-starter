@@ -36,6 +36,7 @@ AGENTS.md (or CLAUDE.md) has a codebase overview and these conventions, and the 
 ## Adapting it
 
 - **The site has its own design document** (such as `design.md` or a design-principles doc): point AGENTS.md at it instead of writing another.
+- **The site already uses `null` or `!important` widely:** if the person wants the rules anyway, word them for new code, for example "**Use `undefined` instead of `null`** in new code…" and "**Avoid `!important`** in new rules; existing ones can stay until that code is next changed". Don't rewrite the existing uses unless asked.
 - **The site's CSS isn't organized in layers:** leave out the organization bullet, keep the `!important` one.
 - **The person merges branches on purpose:** leave out the git rule.
 

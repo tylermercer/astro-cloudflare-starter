@@ -12,7 +12,7 @@ opt-in: false
 Sites made from older versions of the template have one workflow (`.github/workflows/main.yml`) that deploys both `main` and pull requests, with `if:` conditions on each step, and that deploys without running tests or type checks. This recipe moves production into its own `prod.yml`, which:
 
 - runs `pnpm check` and `pnpm test` before building, so a broken `main` doesn't deploy;
-- deploys with `wrangler deploy --strict`, which stops rather than overwrite settings made in the Cloudflare dashboard that `wrangler.jsonc` doesn't know about;
+- deploys with `wrangler deploy --strict`. When the Worker was last changed in the Cloudflare dashboard and this deploy would overwrite settings made there (vars, bindings, compatibility settings), wrangler prints the difference, and with `--strict` in CI it stops instead of overwriting. Secrets aren't part of a deploy, so ones set in the dashboard stay. Routes and custom domains are published, and compared, only when `wrangler.jsonc` lists some; otherwise ones added in the dashboard are left alone;
 - runs one deploy at a time (`concurrency: production`), never cancelling one partway through;
 - reads the Node version from `.nvmrc`;
 - keeps the daily rebuild as a commented-out `schedule` trigger, since most sites don't need it.
@@ -31,7 +31,7 @@ A workflow that runs on pushes to `main` and only deploys production, running ty
 
 ## Steps
 
-1. Copy `prod.yml`. Then carry over from the site's `main.yml`: the build step's `env` (secrets and variables the build needs), any extra steps the site added to its build (such as a search index or post-build script), and its cache paths if they differ.
+1. Copy `prod.yml`, leaving out the `pnpm prune-assets-cache` line in "Build site", which `0014-prune-assets-cache` adds. Then carry over from the site's `main.yml`: the build step's `env` (secrets and variables the build needs), any extra steps the site added to its build (such as a search index or post-build script), and its cache paths if they differ.
 2. If the site's `main.yml` has an uncommented `schedule` trigger, move it to `prod.yml`.
 3. In `main.yml`, remove the `push` (and `schedule`, `workflow_dispatch`) triggers and the production deploy step, and remove `github.event_name == 'pull_request'` conditions that are now always true.
 4. If `package.json` has no `check` script, apply `0007-type-checking` first, or leave out the type check step and say so.
@@ -40,6 +40,7 @@ A workflow that runs on pushes to `main` and only deploys production, running ty
 ## Adapting it
 
 - **The template's `if: github.repository == ...` guard** stops workflows in the template repo from running in new repos before `init.ts` sets them up. Leave it out of the site's copy.
+- **No `lib` submodule:** remove `submodules: recursive` from the checkout step. Keep it if the site has `lib`, since the build imports it.
 - **`.nvmrc` missing:** keep the site's `node-version` instead of `node-version-file`.
 - **The site deploys with `npx wrangler`:** `pnpm exec wrangler` uses the wrangler version in the lockfile.
 

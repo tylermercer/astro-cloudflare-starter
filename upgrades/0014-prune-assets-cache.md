@@ -35,6 +35,7 @@ A script that deletes old entries from the site's build cache folder, run by CI 
 
 - **The cache folder is `.cache/` or another name:** either keep it (set `CACHE_DIR`, and use the name in later recipes) or rename it to `assets-cache/` in the code, workflows and `.gitignore`. Renaming loses the CI cache once, so the next build regenerates everything; say so. The template renamed it.
 - **The site's own cache code doesn't use `lib/cache`:** entries aren't marked as used, so pruning would delete live entries after 30 days. Don't apply the recipe; record it `declined` and say why.
+- **`vitest.config.ts` sets `test.include`** without `scripts/`: add `scripts/**`, so the args test runs.
 - **Builds that use only part of the cache** (agent builds, drafts previews) mark only some entries. Pruning after them is still safe as long as a full build (such as production) runs at least every 30 days.
 
 ## Check

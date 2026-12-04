@@ -29,13 +29,14 @@ It also sets `branch = main` for the submodule in `.gitmodules`, so `git submodu
 
 1. `git -C lib fetch origin`, then check out the commit the template points at (`git -C lib checkout <commit>`), or `origin/main` if the person wants the latest.
 2. `git config -f .gitmodules submodule.lib.branch main`.
-3. Stage `lib` and `.gitmodules`.
+3. If `tsconfig.json` includes every file (`"include": ["**/*"]` or similar) and the site type checks (`astro check`, `tsc`), add `lib` to its `exclude`. Otherwise the site's checker reads `lib`'s code, whose tests and optional modules need types the site doesn't have, and fails. (`0007-type-checking` adds the same exclude for sites that don't type check yet.)
+4. Stage `lib`, `.gitmodules` and any `tsconfig.json` change.
 
 ## Adapting it
 
 - **The site's `lib` has local commits** that aren't on `origin/main` (`git -C lib log origin/main..HEAD`): stop and ask the person. They may need pushing to the utils repo first, or the site may depend on a fork.
 - **The site uses a `lib` file whose API changed:** `StringCache` and `BufferCache` gained usage tracking but kept their constructors and methods, so existing callers work unchanged. Run the check to be sure.
-- **`lib` tests now run with the site's tests:** Vitest finds `lib/**/*.test.ts`. If they fail in the site's test environment, add `'lib/**'` to `test.exclude` in `vitest.config.ts` (keeping Vitest's default excludes, e.g. `[...configDefaults.exclude, 'lib/**']`).
+- **`lib` tests may now run with the site's tests:** Vitest's default `include` finds `lib/**/*.test.ts` (a site whose `test.include` lists only its own folders, such as `src/**`, doesn't run them). If they run and fail in the site's test environment, add `'lib/**'` to `test.exclude` in `vitest.config.ts` (keeping Vitest's default excludes, e.g. `[...configDefaults.exclude, 'lib/**']`).
 
 ## Check
 

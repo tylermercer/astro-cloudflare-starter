@@ -32,14 +32,20 @@ A pull request workflow that deploys with `wrangler preview` and gets the URL fr
 ## Steps
 
 1. Check that the site has `session: false` in its Astro config (`0006-astro-sessions-off`). Without it, preview deploys fail on the `SESSION` binding.
-2. Rename the site's `main.yml` to `pr-deploy.yml` (`git mv`), then replace its contents with the template's, carrying over the build step's `env` and any extra build steps the site's version had.
+2. Rename the site's `main.yml` to `pr-deploy.yml` (`git mv`), then replace its contents with the template's, carrying over the build step's `env` and any extra build steps the site's version had. Leave out the parts that later recipes add, unless the site already has them:
+   - the "Record workflow start time" and "Calculate pipeline duration" steps, and the comment's "Pipeline duration" row (`0012-pr-deploy-duration`);
+   - the `demo_path` lines in "Extract variables", and the comment's "Demo" row (`0013-pr-demo-path`);
+   - the `pnpm prune-assets-cache` line in "Build site" (`0014-prune-assets-cache`).
 3. Add `"preview_urls": true` to `wrangler.jsonc`, with its comment.
 4. If the site has bindings (KV, D1, R2, Durable Objects), decide with the person whether previews should use separate resources, and list them under `previews` in `wrangler.jsonc`. Previews don't inherit production's bindings.
-5. Update the README and AGENTS.md where they mention `main.yml` or how PRs deploy.
+5. Previews don't get production's secrets either. If the site has any (`example.dev.vars` lists them), ask the person to set the ones previews need in the Previews base configuration, with `npx wrangler preview base-config secret put <NAME>` (and test values where production's shouldn't be used). Each new Preview copies them when it's created; Previews that already exist keep what they had. Without them, forms and API routes that use the secrets fail on previews.
+6. Update the README and AGENTS.md where they mention `main.yml` or how PRs deploy.
 
 ## Adapting it
 
 - **The account can't use Workers Previews** (the deploy fails with an error about Previews or the beta): keep `pnpm exec wrangler versions upload --preview-alias "${PREVIEW_NAME}"`, with an API token that can read the account's workers.dev subdomain, and build the URL as `https://<preview-name>-<worker-name>.<subdomain>.workers.dev`. Keep the other changes. Record `applied-differently`.
+- **The build needs the preview's URL** (for absolute URLs, such as OG images or `site` in the Astro config): it's known before deploying. A Preview's workers.dev URL is `https://<preview-name>-<worker-name>.<subdomain>.workers.dev`, where `<preview-name>` is the name the workflow passes to `wrangler preview --name` and `<subdomain>` is the account's workers.dev subdomain. Build it in "Extract variables", keeping the subdomain in a repository variable (the Worker-scoped token can't look it up), and pass it to the build. Check it against the URL wrangler prints after the first deploy.
+- **No `lib` submodule:** remove `submodules: recursive` from the checkout step. Keep it if the site has `lib`, since the build imports it.
 - **The site sets `workers_dev: false`** (it's served only on a custom domain): keep `"preview_urls": true`; previews still get workers.dev URLs.
 - **The PR comment had other rows** (such as a demo path from `0013-pr-demo-path`): keep them.
 

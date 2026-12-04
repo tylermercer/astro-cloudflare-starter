@@ -39,7 +39,9 @@ The site records which recipes it has in `astroflare.json` at its root:
 | `applied-differently` | The site has the feature in its own form. Later recipes that build on it need adapting. |
 | `declined` | The site doesn't want the feature. Don't offer it again unless asked. |
 
-If the file doesn't exist, the site predates it. Create it: for each recipe, run its **Already has it?** check against the site and record `applied` or `applied-differently`, with a note for the person on what's different. Leave out recipes the site doesn't have. Show the person the results and have them confirm before going on. Then add the "Astroflare" section that `init.ts` gives new sites to the end of the site's AGENTS.md (its text is `ASTROFLARE_AGENTS_SECTION` in the template's `scripts/initSteps.ts`), so the site's agents know what `astroflare.json` is for.
+If the file doesn't exist, the site predates it. Create it: for each recipe, run its **Already has it?** check against the site and record `applied` or `applied-differently`, with a note for the person on what's different. Leave out recipes the site doesn't have, except where **Already has it?** says to record the recipe `declined` because it can't apply to the site (such as `0004-lib-submodule-update` for a site with no `lib` submodule).
+
+A site with a feature in its own form (`applied-differently`) may lack parts of the recipe's version: a sitemap that `robots.txt` doesn't link, page metadata without a `noindex` option. Don't fill those gaps while taking stock. List them in your note, and offer to fill them as a separate change. A later recipe that needs one of the missing parts says so, and you can add it then. Show the person the results and have them confirm before going on. Then add the "Astroflare" section that `init.ts` gives new sites to the end of the site's AGENTS.md (its text is `ASTROFLARE_AGENTS_SECTION` in the template's `scripts/initSteps.ts`), so the site's agents know what `astroflare.json` is for.
 
 ### 3. Choose what to apply
 
@@ -49,10 +51,12 @@ List every recipe that isn't in `astroflare.json`, in number order, with its tit
 
 Work on a new branch. For each chosen recipe, in number order:
 
+Recipes are numbered in the order they were written, which isn't always the order their needs allow: a few need packages that a later recipe upgrades (`0006-astro-sessions-off` needs Astro 7.2, which `0015-upgrade-to-astro-7-4` brings). When a recipe says it needs a later one, or its check fails for that reason, apply the later recipe first and say so in your report.
+
 1. If it has a patch (`NNNN-slug.patch` beside the recipe), apply it: see [Applying a patch](#applying-a-patch). The patch makes the recipe's changes to the files the site still shares with the template.
-2. Follow its **Steps**, adapting to the site as its **Adapting it** section describes. Where the patch applied, check its changes against the Steps and do what it didn't (it leaves out the lockfile, AGENTS.md and anything outside the code, such as packages to install or settings in a dashboard). Sites differ from the template in ways no recipe foresees; when that happens, keep to what the recipe is for, and say what you did differently.
+2. Follow its **Steps**, adapting to the site as its **Adapting it** section describes. Where the patch applied, check its changes against the Steps and do what it didn't (it leaves out the lockfile, AGENTS.md and anything outside the code, such as packages to install or settings in a dashboard). Sites differ from the template in ways no recipe foresees; when that happens, keep to what the recipe is for, and say what you did differently. The template's files hold every recipe's changes, so a file a recipe says to copy may also hold later recipes' work: copy only what this recipe adds. Where that's not obvious (the workflows), the recipe lists the parts that belong to later ones.
 3. Run its **Check**. If it fails and you can't fix it, stop and report. Later recipes may depend on this one.
-4. Add or update the site's AGENTS.md as its **AGENTS.md** section says.
+4. Add or update the site's AGENTS.md as its **AGENTS.md** section says. Put a new section next to related ones, or at the end, but before the "Astroflare" section, which stays last. If the recipe adds to a section the site doesn't have (because it has its own form of the recipe that made the section), add the text to the site's section on the same subject, or start one.
 5. Record the recipe in `astroflare.json`.
 6. Commit, with the recipe's title as the commit subject, so each recipe is one commit.
 
@@ -117,7 +121,8 @@ Recipes are written against the template's layout. A site that differs has equiv
 | A util | `src/utils/<name>.ts`, one function per file, imported as `@utils/<name>`, tested in `<name>.test.ts` beside it | The site's helpers folder and import style. |
 | Color tokens | The Radix scales generated in `src/styles/theme.scss`: `--gray-1` to `--gray-12` and `--primary-1` to `--primary-12` | The site's custom properties for the same roles (page background, text, accent). |
 | The environment helpers | `src/utils/env.ts`, from `0008-environment-helpers` | The site's own checks, or `import.meta.env.DEV` for "running locally". |
-| Tests | Vitest, `pnpm test` | The site's test runner. If it has none, ask the person whether to add Vitest (copy `vitest.config.ts`) or skip the tests. |
+| Tests | Vitest, `pnpm test`, finding `*.test.ts` files anywhere | The site's test runner. If it has none, ask the person whether to add Vitest (copy `vitest.config.ts`) or skip the tests. If its config sets `test.include`, add the folders of the tests a recipe brings (such as `scripts/**`). |
+| Layout and utility classes | `l-*` and `u-*` classes from `src/styles/` (`l-stack`, `u-guttered-lg`, `u-muted`) | The site's own classes. Check each class in markup a recipe copies against the site's CSS: a class with the same name may do something else. |
 
 ## Writing a recipe
 
