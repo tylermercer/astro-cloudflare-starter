@@ -25,6 +25,10 @@ describe("cleanUpTemplate", () => {
     write("scripts/check-template-cleanup.ts", "");
     write("AGENTS.md", "# Agent Instructions\n\n<!-- template-only:start -->\nTemplate notes\n<!-- template-only:end -->\n");
     write("src/layouts/Base.astro", "<nav>\n<!-- template-only:start -->\n<a href=\"/recipes/\">Recipes</a>\n<!-- template-only:end -->\n</nav>\n");
+    write(
+      "src/pages/index.astro",
+      "---\n// template-only:start\nimport RecipePrompts from './recipes/_RecipePrompts.astro';\n// template-only:end\n---\n<main>\n<!-- template-only:start -->\n<RecipePrompts />\n<!-- template-only:end -->\n</main>\n",
+    );
   });
 
   afterEach(() => rmSync(root, { recursive: true, force: true }));
@@ -37,6 +41,7 @@ describe("cleanUpTemplate", () => {
   it("strips template-only blocks and adds the Astroflare section to AGENTS.md", () => {
     cleanUpTemplate(root);
     expect(read("src/layouts/Base.astro")).toBe("<nav>\n</nav>\n");
+    expect(read("src/pages/index.astro")).toBe("---\n---\n<main>\n</main>\n");
     expect(read("AGENTS.md")).not.toContain("Template notes");
     expect(read("AGENTS.md")).toContain("Astroflare");
   });

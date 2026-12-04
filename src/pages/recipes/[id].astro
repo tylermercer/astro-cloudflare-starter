@@ -3,6 +3,7 @@
 import type { GetStaticPaths } from 'astro';
 import Layout from '@layouts/Base.astro';
 import { allRecipes } from './_allRecipes';
+import RecipePrompts from './_RecipePrompts.astro';
 import { recipeNumber, recipePatchUrl, recipeSourceUrl, type Recipe } from './_recipes';
 
 export const getStaticPaths = (async () => {
@@ -45,6 +46,12 @@ const { recipe } = Astro.props as { recipe: Recipe };
 				<dd>{recipe.added}</dd>
 			</dl>
 		</header>
+
+		<section class="l-stack l-space-s" aria-labelledby="prompts-heading">
+			<h2 id="prompts-heading" class="h3">Ask your agent</h2>
+			<p class="u-muted">Copy the prompt that fits your site into your coding agent, from inside the site's repository.</p>
+			<RecipePrompts recipe={recipe} />
+		</section>
 
 		<div class="prose l-stack l-space-s" set:html={recipe.html} />
 

@@ -21,14 +21,23 @@ export const TEMPLATE_ONLY_PATHS = [
 ];
 
 /** Files with `template-only` blocks, which `init.ts` strips with `stripTemplateOnly`. */
-export const TEMPLATE_MARKED_FILES = ["AGENTS.md", "src/layouts/Base.astro"];
+export const TEMPLATE_MARKED_FILES = ["AGENTS.md", "src/layouts/Base.astro", "src/pages/index.astro"];
 
 const START_MARKER = "<!-- template-only:start -->";
 const END_MARKER = "<!-- template-only:end -->";
+/** The same markers as line comments, for code such as an Astro file's frontmatter. */
+const START_MARKERS = [START_MARKER, "// template-only:start"];
+const END_MARKERS = [END_MARKER, "// template-only:end"];
+
+/** Whether a line is a template-only start marker, in either form. */
+export function isTemplateOnlyStart(line: string): boolean {
+  return START_MARKERS.includes(line.trim());
+}
 
 /**
  * Removes every block between a `<!-- template-only:start -->` line and a
- * `<!-- template-only:end -->` line, markers included, along with the blank lines right after each
+ * `<!-- template-only:end -->` line (or between `// template-only:start` and `// template-only:end`, in
+ * code), markers included, along with the blank lines right after each
  * block, so that text which only matters while maintaining the template doesn't end up in a site
  * made from it. A marker counts only when it's alone on its line, so text can mention the markers.
  *
@@ -44,10 +53,10 @@ export function stripTemplateOnly(text: string): string {
 
   for (const line of lines) {
     const trimmed = line.trim();
-    if (trimmed === START_MARKER) {
+    if (START_MARKERS.includes(trimmed)) {
       if (inBlock) throw new Error(`Found ${START_MARKER} inside another template-only block.`);
       inBlock = true;
-    } else if (trimmed === END_MARKER) {
+    } else if (END_MARKERS.includes(trimmed)) {
       if (!inBlock) throw new Error(`Found ${END_MARKER} without a ${START_MARKER} before it.`);
       inBlock = false;
       skipBlankLines = true;
