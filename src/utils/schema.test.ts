@@ -57,7 +57,10 @@ describe('getBlogPostingSchema', () => {
 
   it('leaves out dates and the image for a draft without them', () => {
     const schema = getBlogPostingSchema({ title: 'Draft', url: '/posts/draft/', site });
-    expect(schema).toMatchObject({ datePublished: undefined, dateModified: undefined, image: undefined });
+    // Left out rather than set to undefined, which `exactOptionalPropertyTypes` rejects.
+    for (const key of ['datePublished', 'dateModified', 'image', 'description', 'author']) {
+      expect(schema).not.toHaveProperty(key);
+    }
   });
 });
 
