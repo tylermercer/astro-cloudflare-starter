@@ -33,6 +33,14 @@ It runs `git diff --full-index --binary <from> <to>`, leaving out:
 
 `--full-index` records the full hash of each file's before and after versions, which is what lets git merge three ways in a site that has those versions.
 
+### Template-only blocks
+
+`init.ts` also strips the template-only blocks out of the files it keeps (`TEMPLATE_MARKED_FILES`, such as `Base.astro`'s link to the recipes). A patch made from the template's files as they are would carry changes to those blocks into sites, and its context would include lines sites don't have.
+
+Leaving out the hunks inside blocks isn't enough. The three-way merge's base would still be the template's file with its blocks, so a change next to a block conflicts with the site's deletion of it, and the conflict shows the agent the block again. Instead, `make-patch.ts` diffs trees in which each marked file is replaced by its stripped version (`siteVersion`), so the patch is the change as a site would see it, and starts from what the site has. A change only inside a block drops out of the patch entirely.
+
+No commit has those stripped versions, so the site can't fetch the patch's base for a marked file. `apply-patch.ts` rebuilds it: it strips each version of the file in the template's history until one hashes to the patch's base, and writes that to the site's objects. `make-patch.ts --check` compares a PR's head the same way, stripped, so a template-only tweak after a patch is made doesn't make it stale.
+
 ### Keeping it in step: `make-patch.ts --check`
 
 A patch made before the PR's last commit would be stale. A template-only workflow, `recipe-patches.yml`, runs `node upgrades/make-patch.ts --check` on each PR. For each patch the PR adds:

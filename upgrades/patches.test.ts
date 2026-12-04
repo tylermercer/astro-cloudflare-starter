@@ -5,7 +5,18 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
-import { checkAddedPatches, failedPaths, isExcluded, parsePatch, templateMentions, type PatchFile } from "./patches";
+import {
+  checkAddedPatches,
+  failedPaths,
+  isExcluded,
+  parsePatch,
+  siteVersion,
+  templateMentions,
+  type PatchFile,
+} from "./patches";
+
+/** Git without the user's settings, which could change its output (colors, prefixes). */
+const gitEnv = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
 
 const A = "a".repeat(40);
 const B = "b".repeat(40);
@@ -150,13 +161,11 @@ describe("make-patch.ts and apply-patch.ts", () => {
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 
   const env = {
-    ...process.env,
+    ...gitEnv,
     GIT_AUTHOR_NAME: "Test",
     GIT_AUTHOR_EMAIL: "test@example.com",
     GIT_COMMITTER_NAME: "Test",
     GIT_COMMITTER_EMAIL: "test@example.com",
-    GIT_CONFIG_GLOBAL: "/dev/null",
-    GIT_CONFIG_NOSYSTEM: "1",
   };
   const git = (cwd: string, ...args: string[]) =>
     execFileSync("git", ["-c", "init.defaultBranch=main", ...args], { cwd, env, encoding: "utf-8" }).trim();
@@ -178,12 +187,16 @@ describe("make-patch.ts and apply-patch.ts", () => {
   const node = (cwd: string, script: string, ...args: string[]) =>
     spawnSync(process.execPath, [script, ...args], { cwd, env, encoding: "utf-8" });
 
+  const layout = (recipesLink: string, nav: string) =>
+    `<header>\n<!-- template-only:start -->\n<a href="/recipes/">${recipesLink}</a>\n<!-- template-only:end -->\n${nav}</header>\n<main>\n<slot />\n</main>\n`;
   const base = {
     "src/a.ts": "one\ntwo\nthree\nfour\nfive\n",
     "src/b.ts": "alpha\nbeta\n",
     "src/gone.ts": "remove me\n",
     "wrangler.jsonc": '{\n  "name": "astroflare"\n}\n',
     "AGENTS.md": "# Agents\n",
+    // One of the files init.ts strips template-only blocks from (TEMPLATE_MARKED_FILES).
+    "src/layouts/Base.astro": layout("Recipes", ""),
   };
 
   // The template: a base commit, then a feature with its recipe.
@@ -200,23 +213,35 @@ describe("make-patch.ts and apply-patch.ts", () => {
     "src/b.ts": "alpha\nbeta\ngamma\n",
     "src/gone.ts": "remove me, changed\n",
     "src/new.ts": "export const subdomain = 'tmercer';\n",
+    "src/layouts/Base.astro": layout("Upgrade recipes", "<nav>Site nav</nav>\n"),
     "AGENTS.md": "# Agents\n\nA template note.\n",
     "pnpm-lock.yaml": "lockfileVersion: 9\n",
     "upgrades/0001-feature.md": "# The recipe\n",
   });
   commit(template, "feature");
 
-  it("makes a patch without the excluded paths", () => {
+  it("makes a patch without the excluded paths or template-only blocks", () => {
     const result = node(template, "upgrades/make-patch.ts", "0001-feature", "--from", baseCommit);
     expect(result.status, result.stderr).toBe(0);
-    const files = parsePatch(readFileSync(join(template, "upgrades/0001-feature.patch"), "utf-8"));
-    expect(files.map((file) => file.newPath)).toEqual(["src/a.ts", "src/b.ts", "src/gone.ts", "src/new.ts"]);
+    expect(result.stdout).toContain("Diffed without their template-only blocks, as init.ts leaves them: src/layouts/Base.astro");
+    const patch = readFileSync(join(template, "upgrades/0001-feature.patch"), "utf-8");
+    const files = parsePatch(patch);
+    expect(files.map((file) => file.newPath)).toEqual(["src/a.ts", "src/b.ts", "src/gone.ts", "src/layouts/Base.astro", "src/new.ts"]);
+    expect(patch).toContain("+<nav>Site nav</nav>");
+    expect(patch).not.toContain("template-only");
+    expect(patch).not.toContain("recipes");
     commit(template, "patch");
   });
 
   it("passes the check, then fails it once the patch is stale", () => {
     const passed = node(template, "upgrades/make-patch.ts", "--check", "--base", baseCommit);
     expect(passed.status, passed.stderr).toBe(0);
+
+    // A change only inside a template-only block is nothing a site would get.
+    write(template, { "src/layouts/Base.astro": layout("All the recipes", "<nav>Site nav</nav>\n") });
+    commit(template, "template-only tweak");
+    const stillPassed = node(template, "upgrades/make-patch.ts", "--check", "--base", baseCommit);
+    expect(stillPassed.status, stillPassed.stderr).toBe(0);
 
     write(template, { "src/b.ts": "alpha\nbeta\ngamma, after review\n" });
     const stale = commit(template, "review fix");
@@ -237,6 +262,9 @@ describe("make-patch.ts and apply-patch.ts", () => {
       "src/a.ts": "one\ntwo\nthree, as the site has it\nfour\nfive\n",
       "src/gone.ts": undefined,
       "wrangler.jsonc": '{\n  "name": "my-site"\n}\n',
+      // As init.ts left it, without the template-only block, and with a change of the site's close
+      // enough to the template's that only a three-way merge applies both.
+      "src/layouts/Base.astro": '<header>\n</header>\n<main>\n<slot name="site" />\n</main>\n',
     });
     commit(site, "site");
 
@@ -248,15 +276,23 @@ describe("make-patch.ts and apply-patch.ts", () => {
 
     const result = node(site, join(template, "upgrades/apply-patch.ts"), "0001-feature");
     expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toMatch(/Applied cleanly:\n {2}modified src\/b\.ts\n {2}added {4}src\/new\.ts/);
+    expect(result.stdout).toMatch(
+      /Applied cleanly:\n {2}modified src\/b\.ts\n {2}modified src\/layouts\/Base\.astro\n {2}added {4}src\/new\.ts/,
+    );
     expect(result.stdout).toMatch(/Applied with conflicts.*\n {2}src\/a\.ts/);
     expect(result.stdout).toMatch(/Left out.*\n {2}modified src\/gone\.ts/);
     expect(result.stdout).toContain("src/new.ts: export const subdomain = 'tmercer';");
 
     expect(readFileSync(join(site, "src/b.ts"), "utf-8")).toBe("alpha\nbeta\ngamma\n");
+    // The template's change, without bringing back the block init.ts removed.
+    expect(readFileSync(join(site, "src/layouts/Base.astro"), "utf-8")).toBe(
+      '<header>\n<nav>Site nav</nav>\n</header>\n<main>\n<slot name="site" />\n</main>\n',
+    );
     expect(readFileSync(join(site, "src/a.ts"), "utf-8")).toContain(
       "<<<<<<< ours\nthree, as the site has it\n=======\nTHREE from the template\n>>>>>>> theirs\n",
     );
-    expect(git(site, "status", "--porcelain")).toBe(["UU src/a.ts", "M  src/b.ts", "A  src/new.ts"].join("\n"));
+    expect(git(site, "status", "--porcelain")).toBe(
+      ["UU src/a.ts", "M  src/b.ts", "M  src/layouts/Base.astro", "A  src/new.ts"].join("\n"),
+    );
   });
 });

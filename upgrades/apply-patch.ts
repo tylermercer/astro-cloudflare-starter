@@ -17,7 +17,7 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { failedPaths, parsePatch, templateMentions } from "./patches.ts";
+import { failedPaths, isMarkedFile, parsePatch, siteVersion, templateMentions, type PatchFile } from "./patches.ts";
 
 const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf-8" }).trim();
 
@@ -61,6 +61,30 @@ git("fetch", "--quiet", "--no-tags", template, "HEAD");
 
 const patch = readFileSync(patchPath, "utf-8");
 const files = parsePatch(patch);
+
+/**
+ * A marked file's version before the patch is the template's without its template-only blocks
+ * (see `siteVersion`), which no commit has. Finds the template version it came from, and writes
+ * the stripped text to the site's objects, so the three-way merge has it.
+ */
+function addSiteVersion(file: PatchFile) {
+  const before = file.before;
+  if (!before || !isMarkedFile(file.oldPath)) return;
+  const has = spawnSync("git", ["cat-file", "-e", before]).status === 0;
+  if (has) return;
+  const commits = git("-C", template, "log", "--format=%H", "--", file.oldPath).split("\n").filter(Boolean);
+  for (const commit of commits) {
+    const show = spawnSync("git", ["-C", template, "show", `${commit}:${file.oldPath}`], { encoding: "utf-8" });
+    if (show.status !== 0) continue;
+    const text = siteVersion(file.oldPath, show.stdout);
+    const hash = spawnSync("git", ["hash-object", "--stdin"], { input: text, encoding: "utf-8" }).stdout.trim();
+    if (hash === before) {
+      spawnSync("git", ["hash-object", "-w", "--stdin"], { input: text, encoding: "utf-8" });
+      return;
+    }
+  }
+}
+files.forEach(addSiteVersion);
 const excluded = new Set<string>();
 let result = spawnSync("git", ["apply", "--3way", patchPath], { encoding: "utf-8" });
 
