@@ -45,13 +45,13 @@ A site with a feature in its own form (`applied-differently`) may lack parts of 
 
 ### 3. Choose what to apply
 
-List every recipe that isn't in `astroflare.json`, in number order, with its title and one line on what it does. Leave out recipes whose `assumes` the site doesn't meet (see [What recipes assume](#what-recipes-assume)), and say which and why. Recipes with `opt-in: true` are offered, not assumed. Unless the person says otherwise, apply every recipe that isn't opt-in, and no opt-in ones. If a recipe's `requires` names one the site declined, say so and skip it unless the person decides otherwise.
+List every recipe that isn't in `astroflare.json`, in number order, with its title and one line on what it does. Leave out recipes whose `assumes` the site doesn't meet (see [What recipes assume](#what-recipes-assume)), and say which and why. A site on Cloudflare Pages doesn't meet `cloudflare-workers` until `0000-pages-to-workers` moves it: when that recipe is among those chosen, judge the rest as if it were applied. Recipes with `opt-in: true` are offered, not assumed. Unless the person says otherwise, apply every recipe that isn't opt-in, and no opt-in ones. If a recipe's `requires` names one the site declined, say so and skip it unless the person decides otherwise.
 
 ### 4. Apply them
 
 Work on a new branch. For each chosen recipe, in number order:
 
-Recipes are numbered in the order they were written, which isn't always the order their needs allow: a few need packages that a later recipe upgrades (`0006-astro-sessions-off` needs Astro 7.2, which `0015-upgrade-to-astro-7-4` brings). When a recipe says it needs a later one, or its check fails for that reason, apply the later recipe first and say so in your report.
+Apart from `0000-pages-to-workers`, recipes are numbered in the order they were written, which isn't always the order their needs allow: a few need packages that a later recipe upgrades (`0006-astro-sessions-off` needs Astro 7.2, which `0015-upgrade-to-astro-7-4` brings). When a recipe says it needs a later one, or its check fails for that reason, apply the later recipe first and say so in your report.
 
 1. If it has a patch (`NNNN-slug.patch` beside the recipe), apply it: see [Applying a patch](#applying-a-patch). The patch makes the recipe's changes to the files the site still shares with the template.
 2. Follow its **Steps**, adapting to the site as its **Adapting it** section describes. Where the patch applied, check its changes against the Steps and do what it didn't (it leaves out the lockfile, AGENTS.md and anything outside the code, such as packages to install or settings in a dashboard). Sites differ from the template in ways no recipe foresees; when that happens, keep to what the recipe is for, and say what you did differently. The template's files hold every recipe's changes, so a file a recipe says to copy may also hold later recipes' work: copy only what this recipe adds. Where that's not obvious (the workflows), the recipe lists the parts that belong to later ones.
@@ -104,6 +104,7 @@ Each recipe's `assumes` lists what the site has to have for the recipe to apply.
 | Term | Meaning |
 | --- | --- |
 | `astro` | The site is built with Astro. |
+| `cloudflare-pages` | It deploys to Cloudflare Pages. Only `0000-pages-to-workers` assumes it, and moves the site to Workers. |
 | `cloudflare-workers` | It deploys to Cloudflare Workers with `@astrojs/cloudflare` and wrangler. |
 | `github-actions` | Its CI runs on GitHub Actions. |
 | `pnpm` | Its scripts and CI use pnpm. Other package managers usually just need the commands translated; only recipes that write pnpm into scripts, workflows or shell scripts list it. |
@@ -128,7 +129,7 @@ Recipes are written against the template's layout. A site that differs has equiv
 
 Any change to Astroflare that a site made from it would want comes with a recipe, in the same PR.
 
-- **File name:** `NNNN-short-slug.md`, numbered one past the highest existing recipe. The number is also the order sites apply them in, so a recipe can only require earlier ones.
+- **File name:** `NNNN-short-slug.md`, numbered one past the highest existing recipe. (`0000-pages-to-workers` comes before the first, because the rest assume what it does.) The number is also the order sites apply them in, so a recipe can only require earlier ones.
 - **Dependency upgrades** are named after the version they reach, such as `upgrade-to-astro-7-4`, and each `requires` the previous upgrade of the same package, so sites apply them in order. Name the main package; list the packages that move with it (such as the Cloudflare adapter and wrangler) in the recipe.
 - **One change per recipe.** If a site might want part of a change without the rest, split it.
 - **Append-only.** Once a recipe is on `main`, sites may have applied it, so don't change what it does, or its patch. Fix mistakes in its wording, but a later change to the same feature gets a new recipe that describes the difference from the earlier one, and `requires` it.
