@@ -9,7 +9,6 @@ import { markdownOptions } from './src/markdownOptions.ts';
 import isSitemapPage from './src/utils/isSitemapPage.ts';
 import devHostname from './src/integrations/devHostname.ts';
 import serviceWorker from './src/integrations/serviceWorker.ts';
-import rawFonts from './lib/plugins/vite/rawFonts.js';
 
 // https://astro.build/config
 export default defineConfig({
@@ -24,7 +23,12 @@ export default defineConfig({
       CLAUDE_ENV: envField.boolean({ context: "client", access: "public", default: false }),
     },
   },
-  adapter: cloudflare(),
+  adapter: cloudflare({
+    // Prerender static pages in Node rather than workerd, so build-time code can use Node: the
+    // Open Graph images (src/pages/og-images/) render with sharp and read their fonts from disk.
+    // Server-rendered routes still run in workerd.
+    prerenderEnvironment: 'node',
+  }),
   integrations: [
     // Writes sitemap-index.xml, which robots.txt links to. Pages kept out of search engines are
     // listed in src/utils/isSitemapPage.ts.
@@ -47,7 +51,6 @@ export default defineConfig({
   },
   vite: {
     plugins: [
-      rawFonts(['.woff']),
       // Adds size-adjusted local fallback faces ("Figtree Variable fallback") for the web fonts,
       // so text doesn't shift when they load. Fontaine can't rewrite font stacks kept in custom
       // properties, so the stacks in src/styles/theme.scss name the fallbacks themselves. It

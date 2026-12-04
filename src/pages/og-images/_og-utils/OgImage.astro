@@ -1,0 +1,90 @@
+---
+// The Open Graph image every page shares the design of: the page's title and description under
+// the site's wordmark, on the site's light theme. Rendered to PNG by Satori (see renderer.ts),
+// which supports a subset of CSS: every element is a flexbox, and there are no custom properties,
+// so the colors come in as props. See DESIGN.md, "Open Graph images".
+import type { OG_IMAGE_COLORS } from './renderer';
+
+export interface Props {
+	title: string;
+	description: string;
+	siteName: string;
+	colors: typeof OG_IMAGE_COLORS;
+}
+
+export const partial = true;
+
+const { title, description, siteName, colors } = Astro.props;
+
+// The home page's title is the site's name; don't repeat it in the wordmark.
+const showWordmark = title !== siteName;
+const titleSize = title.length > 60 ? 64 : title.length > 30 ? 80 : 96;
+---
+
+<div
+	class="root"
+	style={`background-color: ${colors.gray1}; color: ${colors.gray12}; border-top: 16px solid ${colors.primary9};`}
+>
+	{
+		showWordmark && (
+			<div class="wordmark">
+				<svg viewBox="0 0 24 24" width="44" height="44">
+					<path fill={colors.primary9} d="M12 1.5c.6 5.4 3.6 8.9 9.5 10.5-5.9 1.6-8.9 5.1-9.5 10.5-.6-5.4-3.6-8.9-9.5-10.5C8.4 10.4 11.4 6.9 12 1.5Z" />
+				</svg>
+				<span>{siteName}</span>
+			</div>
+		)
+	}
+	<div class="text">
+		{
+			!showWordmark && (
+				<svg viewBox="0 0 24 24" width="96" height="96">
+					<path fill={colors.primary9} d="M12 1.5c.6 5.4 3.6 8.9 9.5 10.5-5.9 1.6-8.9 5.1-9.5 10.5-.6-5.4-3.6-8.9-9.5-10.5C8.4 10.4 11.4 6.9 12 1.5Z" />
+				</svg>
+			)
+		}
+		<h1 class="title" style={`color: ${colors.primary12}; font-size: ${titleSize}px;`}>{title}</h1>
+		<p class="description" style={`color: ${colors.gray11};`}>{description}</p>
+	</div>
+</div>
+
+<style is:inline>
+	div {
+		display: flex;
+	}
+	.root {
+		width: 100%;
+		height: 100%;
+		flex-direction: column;
+		justify-content: space-between;
+		padding: 64px 80px 72px;
+		font-family: 'Figtree';
+	}
+	.wordmark {
+		align-items: center;
+		font-size: 40px;
+		font-weight: 700;
+		letter-spacing: -0.01em;
+	}
+	.wordmark span {
+		margin-left: 16px;
+	}
+	.text {
+		flex-direction: column;
+		margin-top: auto;
+	}
+	.title {
+		margin: 24px 0 0;
+		font-weight: 700;
+		line-height: 1.1;
+		letter-spacing: -0.02em;
+		text-wrap: balance;
+	}
+	.description {
+		margin: 28px 0 0;
+		font-size: 36px;
+		line-height: 1.35;
+		display: block;
+		line-clamp: 2;
+	}
+</style>

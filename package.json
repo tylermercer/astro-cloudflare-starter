@@ -21,6 +21,7 @@
     "@astrojs/markdown-satteri": "^0.4.10",
     "@astrojs/sitemap": "^3.7.7",
     "@fontsource-variable/figtree": "^5.3.0",
+    "@fontsource/figtree": "^5.3.0",
     "@radix-ui/colors": "^3.0.0",
     "astro": "^7.4.14",
     "bezier-easing": "^2.1.0",

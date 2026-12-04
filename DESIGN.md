@@ -39,4 +39,5 @@ The template's look follows the visual language its sibling sites share (Innerhe
 - **Lists:** square bullets, with markers in `--primary-9`.
 - **Code:** inline code on a `--gray-a3` fill; blocks on `--gray-2` with a hairline border.
 - **Icon:** a white four-pointed star on a square of the accent color (`public/favicon.svg`).
+- **Open Graph images** (`src/pages/og-images/_og-utils/OgImage.astro`): 1200×630, in the light theme, since an image can't follow the reader's. A 16px `--primary-9` rule along the top, the wordmark at the top left, and the page's title (bold, `--primary-12`, balanced, smaller the longer it is) and description (`--gray-11`, at most two lines) at the bottom. The home page's shows a large star instead of the wordmark, since its title is the site's name.
 - **Print:** backgrounds and buttons are dropped, text is black, and headings stay with what follows them.
