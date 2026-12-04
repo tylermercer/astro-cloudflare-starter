@@ -3,7 +3,7 @@
 import type { GetStaticPaths } from 'astro';
 import Layout from '@layouts/Base.astro';
 import { allRecipes } from './_allRecipes';
-import { recipeNumber, recipeSourceUrl, type Recipe } from './_recipes';
+import { recipeNumber, recipePatchUrl, recipeSourceUrl, type Recipe } from './_recipes';
 
 export const getStaticPaths = (async () => {
 	const recipes = await allRecipes();
@@ -31,6 +31,16 @@ const { recipe } = Astro.props as { recipe: Recipe };
 				</dd>
 				<dt>Applied by default</dt>
 				<dd>{recipe.optIn ? 'No: only if you ask for it' : 'Yes'}</dd>
+				<dt>Patch</dt>
+				<dd>
+					{recipe.hasPatch ? (
+						<a href={recipePatchUrl(recipe.id)}>
+							<code>{recipe.id}.patch</code>
+						</a>
+					) : (
+						'None: follow the steps'
+					)}
+				</dd>
 				<dt>Added</dt>
 				<dd>{recipe.added}</dd>
 			</dl>

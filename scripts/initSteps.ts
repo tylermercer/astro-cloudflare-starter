@@ -16,6 +16,8 @@ export const TEMPLATE_ONLY_PATHS = [
   // CI that checks this cleanup leaves a site that builds.
   ".github/workflows/template-cleanup.yml",
   "scripts/check-template-cleanup.ts",
+  // CI that checks the patches recipes come with.
+  ".github/workflows/recipe-patches.yml",
 ];
 
 /** Files with `template-only` blocks, which `init.ts` strips with `stripTemplateOnly`. */
