@@ -97,7 +97,7 @@ export function parsePatch(patch: string): PatchFile[] {
     } else if (line.startsWith("rename to ")) {
       current.newPath = line.slice("rename to ".length);
     } else if (line.startsWith("index ")) {
-      const [before, after] = line.slice("index ".length).split(" ")[0].split("..");
+      const [before = "", after = ""] = (line.slice("index ".length).split(" ")[0] ?? "").split("..");
       current.before = MISSING_BLOB.test(before) ? undefined : before;
       current.after = MISSING_BLOB.test(after) ? undefined : after;
     }
@@ -117,7 +117,7 @@ export function failedPaths(stderr: string): string[] {
       /^error: (.+): (?:does not exist in index|already exists in (?:index|working directory)|No such file or directory|patch does not apply|does not match index)$/.exec(
         line,
       );
-    if (match) paths.add(match[1]);
+    if (match?.[1]) paths.add(match[1]);
   }
   return [...paths];
 }

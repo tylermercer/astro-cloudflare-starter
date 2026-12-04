@@ -35,7 +35,7 @@ function parseFrontmatter(text: string): Partial<Frontmatter> {
   const match = /^---\n([\s\S]*?)\n---\n/.exec(text);
   if (!match) return {};
   const fields: Record<string, string> = {};
-  for (const line of match[1].split("\n")) {
+  for (const line of (match[1] ?? "").split("\n")) {
     const colon = line.indexOf(":");
     if (colon > 0) fields[line.slice(0, colon).trim()] = line.slice(colon + 1).trim();
   }
@@ -94,7 +94,7 @@ describe("upgrade recipes", () => {
       it("has every section, in order", () => {
         // Headings inside fenced code (such as an AGENTS.md section to add) don't count.
         const withoutCode = text.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, "");
-        const headings = [...withoutCode.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
+        const headings = [...withoutCode.matchAll(/^## (.+)$/gm)].map((m) => (m[1] ?? "").trim());
         expect(headings).toEqual(REQUIRED_SECTIONS);
       });
     });

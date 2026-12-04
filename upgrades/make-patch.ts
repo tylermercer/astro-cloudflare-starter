@@ -141,7 +141,7 @@ function check() {
 
 if (values.check) {
   check();
-} else if (positionals.length === 1) {
+} else if (positionals.length === 1 && positionals[0]) {
   makePatch(positionals[0]);
 } else {
   fail("Usage: node upgrades/make-patch.ts <recipe-id> [--from <rev>] [--to <rev>] | --check [--base <rev>]");

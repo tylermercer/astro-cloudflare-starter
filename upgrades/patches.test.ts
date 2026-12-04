@@ -10,7 +10,6 @@ import {
   failedPaths,
   isExcluded,
   parsePatch,
-  siteVersion,
   templateMentions,
   type PatchFile,
 } from "./patches";

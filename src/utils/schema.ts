@@ -23,7 +23,7 @@ export function getWebSiteSchema({ name, description, site }: {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name,
-    description,
+    ...(description !== undefined && { description }),
     url: absoluteUrl('/', site),
   };
 }
@@ -42,15 +42,18 @@ export function getBlogPostingSchema({ title, description, published, updated, i
   site: SiteUrl;
 }): WithContext<BlogPosting> {
   const datePublished = published?.toISOString();
+  const dateModified = updated?.toISOString() ?? datePublished;
+  // Optional properties are left out rather than set to undefined, so the code also type checks
+  // with `exactOptionalPropertyTypes` (as in astro/tsconfigs/strictest).
   return {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
     headline: title,
-    description,
-    image: image ? absoluteUrl(image, site) : undefined,
-    datePublished,
-    dateModified: updated?.toISOString() ?? datePublished,
-    author,
+    ...(description !== undefined && { description }),
+    ...(image && { image: absoluteUrl(image, site) }),
+    ...(datePublished !== undefined && { datePublished }),
+    ...(dateModified !== undefined && { dateModified }),
+    ...(author !== undefined && { author }),
     mainEntityOfPage: {
       '@type': 'WebPage',
       '@id': absoluteUrl(url, site),

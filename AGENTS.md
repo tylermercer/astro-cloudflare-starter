@@ -12,6 +12,7 @@
 ## TypeScript and Code Conventions
 
 - **Use `undefined` instead of `null`** for optional or missing values, in types, interfaces, schemas and helper functions.
+- **Strictest type checking**: `tsconfig.json` extends `astro/tsconfigs/strictest`. Leave an optional property out rather than setting it to `undefined` (`exactOptionalPropertyTypes`), and handle `undefined` from array and index access (`noUncheckedIndexedAccess`).
 - **No `any`**: explicit `any` and `as any` are disallowed. Use specific types, type-safe parsing, or `unknown` with narrowing.
 
 ## Git

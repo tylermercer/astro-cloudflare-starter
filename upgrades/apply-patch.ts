@@ -32,7 +32,7 @@ const { values, positionals } = parseArgs({
 });
 if (positionals.length !== 1) fail("Usage: node <template>/upgrades/apply-patch.ts <recipe-id> [--template <dir>]");
 
-const id = positionals[0].replace(/\.(patch|md)$/, "").replace(/^.*\//, "");
+const id = (positionals[0] ?? "").replace(/\.(patch|md)$/, "").replace(/^.*\//, "");
 const template = realpathSync(resolve(values.template));
 const patchPath = resolve(template, "upgrades", `${id}.patch`);
 if (!existsSync(patchPath)) {
