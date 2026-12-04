@@ -28,7 +28,7 @@ Four small changes to `wrangler.jsonc`:
 ## Steps
 
 1. Add `"$schema": "node_modules/wrangler/config-schema.json"` as the first key.
-2. Set `compatibility_date` to the template's, unless the site's is already later. To find the newest date the site's wrangler supports: `grep -o 'compatibilityDate = "[^"]*"' node_modules/.pnpm/workerd@*/node_modules/workerd/lib/main.js`.
+2. Set `compatibility_date` to the template's, unless the site's is already later. The date can't be later than the `workerd` that comes with the site's wrangler supports, and a site that hasn't had `0015-upgrade-to-astro-7-4` may have a wrangler too old for the template's date. Find the newest date it supports with `grep -o 'compatibilityDate = "[^"]*"' node_modules/.pnpm/workerd@*/node_modules/workerd/lib/main.js`, and if that's earlier, use it: `0015-upgrade-to-astro-7-4` moves the date the rest of the way.
 3. Add `"observability": { "enabled": true }`.
 4. If the site has no 404 page, add one: copy `src/pages/404.astro` and make it fit the site's layout and styles.
 5. Add `"not_found_handling": "404-page"` under `assets`, with the template's comment.

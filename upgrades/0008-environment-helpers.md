@@ -39,6 +39,8 @@ The schema declares `PUBLIC_COMMIT_HASH`, `IS_PR_DEPLOY` (set by the PR deploy w
 
 - **The site has other modes** (such as a drafts preview build, `IS_PREVIEW`): add them to `AppMode` and `getAppMode` in the right priority order, with tests, and to the schema. Record `applied-differently`.
 - **The site declares secrets in `env.schema`** already: keep them, adding these fields alongside.
+- **`PUBLIC_COMMIT_HASH`** is for the template's commit hash logging (`lib/logCommitHash`, which CI sets it for), which has no recipe of its own. Leave it out if the site doesn't log its commit, or already does it another way (such as a Vite `define`).
+- **`tests/` belongs to another test runner** (such as Playwright's end-to-end tests): put the mocks where that runner won't collect them, such as `test-mocks/`, and point the alias there. In `tests/mocks/`, Playwright skips them only because their names don't end in `.spec.ts` or `.test.ts`.
 
 ## Check
 

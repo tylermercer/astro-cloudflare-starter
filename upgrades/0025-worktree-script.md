@@ -2,7 +2,7 @@
 id: 0025-worktree-script
 title: Set up git worktrees, for working on several branches at once
 added: 2026-12-03
-requires: [0014-prune-assets-cache]
+requires: []
 assumes: [pnpm]
 opt-in: false
 ---
@@ -29,18 +29,19 @@ The site has a script that sets up worktrees (look for `git worktree` in `script
 ## Steps
 
 1. Copy `scripts/worktree.sh` and add the `worktree` script.
-2. Adjust setup to the site: drop the `lib` step if the site has no `lib` submodule, and change `assets-cache` if the site's build cache has another name (`0014-prune-assets-cache` renames it to `assets-cache`).
+2. Adjust setup to the site: drop the `lib` step if the site has no `lib` submodule, and change `assets-cache` if the site's build cache has another name (`0014-prune-assets-cache` renames it to `assets-cache`). A site with no build cache needs no change: setup copies `assets-cache/` only if the main checkout has one.
 3. Add the AGENTS.md section.
 
 ## Adapting it
 
 - **Other untracked files a build needs** (local certificates, a `.npmrc` with a token): link them in the same loop, only when untracked.
 - **The default branch isn't `main`:** change the default `<base>`.
+- **pnpm 11 stops the install with `ERR_PNPM_IGNORED_BUILDS`** (for example for `@parcel/watcher`, which `sass` uses): it runs a package's build script only once `allowBuilds` in `pnpm-workspace.yaml` decides it, and setup's frozen install can't ask. Add the template's `allowBuilds` entries for the packages the site has, as `0015-upgrade-to-astro-7-4` does.
 - **Windows without bash:** the script needs Git Bash or WSL.
 
 ## Check
 
-`bash -n scripts/worktree.sh` reports nothing. Then try it: `pnpm worktree new ../<site>-wt-test wt-test HEAD` should end with "✓ ... is ready", and `pnpm build` should pass inside it. Clean up with `git worktree remove ../<site>-wt-test` and `git branch -D wt-test`.
+`bash -n scripts/worktree.sh` reports nothing. Commit the script, since the test worktree is made from a commit and won't have it otherwise. Then try it: `pnpm worktree new ../<site>-wt-test wt-test HEAD` should end with "✓ ... is ready", and `pnpm build` should pass inside it. Clean up with `git worktree remove ../<site>-wt-test` and `git branch -D wt-test`.
 
 ## AGENTS.md
 
