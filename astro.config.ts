@@ -8,6 +8,8 @@ import { markdownOptions } from './src/markdownOptions.ts';
 import isSitemapPage from './src/utils/isSitemapPage.ts';
 import devHostname from './src/integrations/devHostname.ts';
 import serviceWorker from './src/integrations/serviceWorker.ts';
+import antiLinkrot from './src/integrations/antiLinkrot.ts';
+import { isStrictLinkCheckBuild } from './src/utils/buildEnv.ts';
 
 // https://astro.build/config
 export default defineConfig({
@@ -33,6 +35,10 @@ export default defineConfig({
     // Writes sitemap-index.xml, which robots.txt links to. Pages kept out of search engines are
     // listed in src/utils/isSitemapPage.ts.
     sitemap({ filter: isSitemapPage }),
+    // Fails the build if a page in production's sitemap (fetched from `site`) is now neither in the
+    // sitemap nor redirected, so links to it don't break. Must come after sitemap(). CI builds are
+    // strict: they fail if production's sitemap can't be read, where local builds only warn.
+    antiLinkrot({ strict: isStrictLinkCheckBuild() }),
     // Prints the dev server's address as astroflare.localhost, so this site's cookies and storage
     // don't mix with other projects'.
     devHostname('astroflare'),
