@@ -76,6 +76,10 @@ jobs:
       - name: Build site
         env:
           PUBLIC_COMMIT_HASH: ${{ github.sha }}
+          # Set the repository variable ANTI_LINKROT_STRICT to "false" (Settings > Secrets and
+          # variables > Actions > Variables) to let builds through while production's sitemap can't
+          # be read, such as during an outage. Delete it afterwards. See src/utils/buildEnv.ts.
+          ANTI_LINKROT_STRICT: ${{ vars.ANTI_LINKROT_STRICT }}
         run: |
           pnpm build
           # Drop cache entries no build has used in 30 days, before the cache is saved.
