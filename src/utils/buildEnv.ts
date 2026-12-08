@@ -1,5 +1,5 @@
 /**
- * `process.env`-based environment checks for `astro.config.mjs`, where the `astro:env` modules
+ * `process.env`-based environment checks for `astro.config.ts`, where the `astro:env` modules
  * (and so `./env`) don't exist yet. Everywhere else, use `./env`.
  */
 

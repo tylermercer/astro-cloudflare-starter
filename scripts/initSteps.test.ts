@@ -197,7 +197,7 @@ describe.skipIf(!isTemplate)("template-only files", () => {
   });
 
   it("gives the template's Astro config a site that setSiteUrl can replace", () => {
-    const config = readFileSync(new URL("astro.config.mjs", root), "utf-8");
+    const config = readFileSync(new URL("astro.config.ts", root), "utf-8");
     expect(setSiteUrl(config, "https://my-site.me.workers.dev")).toContain("site: 'https://my-site.me.workers.dev',");
   });
 

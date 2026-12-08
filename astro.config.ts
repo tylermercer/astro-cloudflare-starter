@@ -1,4 +1,3 @@
-// @ts-check
 import cloudflare from "@astrojs/cloudflare";
 import { defineConfig, envField } from 'astro/config';
 import { FontaineTransform } from 'fontaine';

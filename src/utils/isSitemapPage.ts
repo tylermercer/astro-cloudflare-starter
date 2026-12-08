@@ -4,7 +4,7 @@
  */
 export const UNLISTED_PATHS = ['/404', '/offline'];
 
-/** Whether the page at `url` belongs in the sitemap. Used by `@astrojs/sitemap` in astro.config.mjs. */
+/** Whether the page at `url` belongs in the sitemap. Used by `@astrojs/sitemap` in astro.config.ts. */
 export default function isSitemapPage(url: string): boolean {
   const { pathname } = new URL(url);
   return !UNLISTED_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));

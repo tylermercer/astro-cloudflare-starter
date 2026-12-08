@@ -16,7 +16,7 @@
   // template-only:start
   // The template's own site is served at its custom domain. Keep its workers.dev URL too, so
   // links to it keep working; pages' canonical URLs name the custom domain (`site` in
-  // astro.config.mjs). init.ts removes this block, so a new site starts on workers.dev only.
+  // astro.config.ts). init.ts removes this block, so a new site starts on workers.dev only.
   "routes": [{ "pattern": "astroflare.tylermercer.net", "custom_domain": true }],
   "workers_dev": true,
   // template-only:end

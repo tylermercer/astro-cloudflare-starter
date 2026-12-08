@@ -1,5 +1,5 @@
 /**
- * Sätteri's Markdown options, shared by `astro.config.mjs` and the tests, so the tests render
+ * Sätteri's Markdown options, shared by `astro.config.ts` and the tests, so the tests render
  * Markdown exactly as the site does. Add plugins here (`mdastPlugins`, `hastPlugins`).
  */
 export const markdownOptions = {

@@ -2,7 +2,7 @@
 
 ## Codebase Overview & Directories
 
-- **`src/`**: the Astro site: `components/`, `layouts/`, `pages/`, `styles/`, `utils/`, and `integrations/` (Astro integrations used by `astro.config.mjs`). `src/site.ts` holds the site's name, description and color.
+- **`src/`**: the Astro site: `components/`, `layouts/`, `pages/`, `styles/`, `utils/`, and `integrations/` (Astro integrations used by `astro.config.ts`). `src/site.ts` holds the site's name, description and color.
 - **`lib/`**: **git submodule** of utilities shared with other sites (file system caches, Vite and Sass plugins, small helpers).
 - **`scripts/`**: development and CI scripts, such as `worktree.sh` and `prune-assets-cache.ts`.
 - **`tests/`**: the mocks Vitest uses for `astro:*` modules. Unit tests sit next to the code they test, as `*.test.ts`.
@@ -29,9 +29,9 @@ The `tsconfig.json` file defines import aliases for cleaner and more maintainabl
 - `@layouts/*`: maps to `src/layouts/*`
 - `@utils/*`: maps to `src/utils/*`
 
-## Astro Configuration (astro.config.mjs)
+## Astro Configuration (astro.config.ts)
 
-The `astro.config.mjs` file contains the Astro project configuration. Key things to note:
+The `astro.config.ts` file contains the Astro project configuration. Key things to note:
 
 - **Output Mode**: The site is configured for static output (`output: "static"`), but the project may have SSR routes, which will be designated by `export const prerender = false;` in the route Astro file.
 - **Adapter**: It uses the `@astrojs/cloudflare` adapter for deployment.
@@ -47,7 +47,7 @@ The `astro.config.mjs` file contains the Astro project configuration. Key things
 - **CSS layers**: styles live in `src/styles/` in the cascade layers declared in `_layers.scss` (`theme`, `base`, `layouts`, `utilities`). Layout classes start with `l-` and utility classes with `u-`; reuse them before writing new CSS.
 - **Avoid `!important`**: override a rule with one that comes later in the source order (or in a later layer) and has at least the same specificity.
 - **Organization**: follow [How I organize my CSS](https://tylermercer.net/posts/software/how-i-organize-my-css/), which this setup is based on.
-- **Fonts**: web fonts are imported with Fontsource in `src/layouts/Base.astro`, and Fontaine (`astro.config.mjs`) generates a size-matched `"<family> fallback"` face for each, so text doesn't shift as fonts load. A font stack kept in a custom property must name the fallback right after the font, e.g. `'Figtree Variable', 'Figtree Variable fallback', system-ui, sans-serif`. For a serif or monospace font, list local fallbacks for it under Fontaine's `fallbacks` option.
+- **Fonts**: web fonts are imported with Fontsource in `src/layouts/Base.astro`, and Fontaine (`astro.config.ts`) generates a size-matched `"<family> fallback"` face for each, so text doesn't shift as fonts load. A font stack kept in a custom property must name the fallback right after the font, e.g. `'Figtree Variable', 'Figtree Variable fallback', system-ui, sans-serif`. For a serif or monospace font, list local fallbacks for it under Fontaine's `fallbacks` option.
 - **Site name, description and color**: `SITE_NAME`, `SITE_DESCRIPTION` and `THEME_COLOR` in `src/site.ts`. Keep `THEME_COLOR` the same as `$themeColor` in `src/styles/theme.scss`.
 
 ## Verifying Work
@@ -62,7 +62,7 @@ Secrets the Worker reads are listed, with placeholder values, in `example.dev.va
 
 ## Environments
 
-`src/utils/env.ts` says where the code is running: `appMode` is `local` (`astro dev`), `claude` (a build with `CLAUDE_ENV=true`), `pr` (a pull request's preview deploy, built with `IS_PR_DEPLOY=true`) or `production`, and `isLocalDev`, `isClaudeEnv`, `isPrDeploy` and `isProduction` are shorthands. Use them rather than reading env vars directly. In `astro.config.mjs`, use `src/utils/buildEnv.ts` instead: the `astro:env` modules that `env.ts` reads don't exist while the config loads. Environment variables are declared in `env.schema` in `astro.config.mjs`.
+`src/utils/env.ts` says where the code is running: `appMode` is `local` (`astro dev`), `claude` (a build with `CLAUDE_ENV=true`), `pr` (a pull request's preview deploy, built with `IS_PR_DEPLOY=true`) or `production`, and `isLocalDev`, `isClaudeEnv`, `isPrDeploy` and `isProduction` are shorthands. Use them rather than reading env vars directly. In `astro.config.ts`, use `src/utils/buildEnv.ts` instead: the `astro:env` modules that `env.ts` reads don't exist while the config loads. Environment variables are declared in `env.schema` in `astro.config.ts`.
 
 ## Feature Flags
 
@@ -93,7 +93,7 @@ Setup symlinks the main checkout's untracked `.env*` and `.dev.vars*` files, che
 
 - **Sätteri tests need the `node` environment**: Sätteri's buffers don't work across jsdom's realm, so put `// @vitest-environment node` at the top of tests that call Sätteri.
 - **Cloning Sätteri nodes**: Sätteri nodes hold references `structuredClone` can't copy; deep-clone them with `JSON.parse(JSON.stringify(node))`.
-- **Astro sessions are off** (`session: false` in `astro.config.mjs`), because the Cloudflare adapter's `SESSION` KV binding stops Workers Previews from deploying. To use sessions, turn them back on and give previews their own KV namespace under `previews` in `wrangler.jsonc`.
+- **Astro sessions are off** (`session: false` in `astro.config.ts`), because the Cloudflare adapter's `SESSION` KV binding stops Workers Previews from deploying. To use sessions, turn them back on and give previews their own KV namespace under `previews` in `wrangler.jsonc`.
 
 ## Page Metadata
 
@@ -105,7 +105,7 @@ Every page that isn't `noindex` gets a generated 1200×630 link preview image, u
 
 - **Design:** `_og-utils/OgImage.astro`, rendered to PNG by Satori with `lib/og-image/OgImageRenderer.ts`. Satori supports only some CSS (every element is a flexbox, no custom properties), so `_og-utils/renderer.ts` passes in the theme's colors and the site's name. It reads Figtree from Fontsource's static `.woff` files, since Satori can't read `.woff2`. Text doesn't flow across elements, so keep each text block to one style. Open `/og-images/home.png` in `astro dev` to see a change.
 - **Cache:** images are cached in `assets-cache/og-images`, keyed on their text, the template's source, the site's name and its colors, so changing any of them renders them again.
-- **Node at build time:** rendering needs `sharp` and `fs`, so `astro.config.mjs` sets the Cloudflare adapter's `prerenderEnvironment: 'node'`. Prerendered routes can use Node; server-rendered routes still run in workerd.
+- **Node at build time:** rendering needs `sharp` and `fs`, so `astro.config.ts` sets the Cloudflare adapter's `prerenderEnvironment: 'node'`. Prerendered routes can use Node; server-rendered routes still run in workerd.
 
 ## Structured Data (schema.org)
 
@@ -157,5 +157,5 @@ This repo is the Astroflare template. `scripts/init.ts` removes this section, th
 - **Recipes are append-only:** once a recipe is on `main`, sites may have applied it. Don't change what it does or its patch; describe a later change to the same feature in a new recipe that `requires` the old one.
 - **The recipes index:** `src/pages/recipes/` renders `upgrades/` as pages on the template's own site, linked from the header inside `template-only` markers. `init.ts` deletes the folder and strips the markers (`TEMPLATE_ONLY_PATHS` and `TEMPLATE_MARKED_FILES` in `scripts/initSteps.ts`). Put any other template-only page in that folder, mark any other template-only link, and add new marked files to that list; a test fails if a marked file is missing from it. `.github/workflows/template-cleanup.yml` runs the same cleanup in CI (`scripts/templateCleanup.ts`) and checks that the resulting site type checks, passes its tests and builds.
 - **`init.ts`:** if a change renames something `init.ts` customizes (the project name `astroflare`, the display name in `src/site.ts`, the `tmercer` Workers subdomain, the theme color) or moves one of the files it edits, update `init.ts` to match. Its file changes live in `scripts/initSteps.ts`, which has tests.
-- **The template's own domain:** the template's site is served at `astroflare.tylermercer.net`. Its route is in a `template-only` block in `wrangler.jsonc`, and `init.ts` sets `site` in `astro.config.mjs` to a new site's workers.dev URL (`setSiteUrl`), so sites made from the template don't point at it.
+- **The template's own domain:** the template's site is served at `astroflare.tylermercer.net`. Its route is in a `template-only` block in `wrangler.jsonc`, and `init.ts` sets `site` in `astro.config.ts` to a new site's workers.dev URL (`setSiteUrl`), so sites made from the template don't point at it.
 <!-- template-only:end -->

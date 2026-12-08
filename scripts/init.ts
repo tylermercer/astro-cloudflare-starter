@@ -68,7 +68,7 @@ async function main() {
     "./wrangler.jsonc",
     ...workflows,
     "./package.json",
-    "./astro.config.mjs"
+    "./astro.config.ts"
   ];
 
   for (const path of filesToUpdate) {
@@ -80,7 +80,7 @@ async function main() {
         content = removeRepoGuard(content);
       }
       // The template's site is on its own custom domain; a new site starts on workers.dev.
-      if (path === "./astro.config.mjs") {
+      if (path === "./astro.config.ts") {
         content = setSiteUrl(content, deployUrl);
       }
       writeFileSync(path, content);

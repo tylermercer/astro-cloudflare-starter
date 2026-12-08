@@ -35,7 +35,7 @@
         ));
 
         // Fonts. Web fonts are imported in src/layouts/Base.astro. Name each one's
-        // "<family> fallback" face right after it: Fontaine (astro.config.mjs) generates it.
+        // "<family> fallback" face right after it: Fontaine (astro.config.ts) generates it.
         --font-body: 'Figtree Variable', 'Figtree Variable fallback', system-ui, sans-serif;
         --font-heading: 'Figtree Variable', 'Figtree Variable fallback', system-ui, sans-serif;
         --font-mono: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, monospace;
