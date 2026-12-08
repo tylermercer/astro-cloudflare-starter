@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import getAppMode from '@utils/getAppMode';
+import getAppMode from './getAppMode';
 
 const none = { isDev: false, claudeEnv: false, prDeploy: false };
 

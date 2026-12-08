@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { absoluteUrl, getBlogPostingSchema, getBreadcrumbSchema, getWebSiteSchema, toJsonLd } from '@utils/schema';
+import { absoluteUrl, getBlogPostingSchema, getBreadcrumbSchema, getWebSiteSchema, toJsonLd } from './schema';
 
 const site = new URL('https://example.com');
 

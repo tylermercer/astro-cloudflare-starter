@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import formatPageTitle from '@utils/formatPageTitle';
+import formatPageTitle from './formatPageTitle';
 
 describe('formatPageTitle', () => {
   it('puts the page title before the site name', () => {

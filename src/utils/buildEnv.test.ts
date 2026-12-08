@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isClaudeBuild, isPrDeployBuild } from '@utils/buildEnv';
+import { isClaudeBuild, isPrDeployBuild } from './buildEnv';
 
 describe('isPrDeployBuild', () => {
   it('is true when IS_PR_DEPLOY is set', () => {

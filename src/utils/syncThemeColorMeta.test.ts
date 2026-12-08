@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import syncThemeColorMeta, { THEME_COLOR_PROPERTY } from '@utils/syncThemeColorMeta';
+import syncThemeColorMeta, { THEME_COLOR_PROPERTY } from './syncThemeColorMeta';
 
 function themeColorMetas() {
   return document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');

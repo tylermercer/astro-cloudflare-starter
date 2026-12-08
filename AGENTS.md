@@ -19,15 +19,23 @@
 
 - **Never create merge commits.** To bring a branch up to date with `main`, rebase it onto `main` (`git rebase origin/main`) and push with `git push --force-with-lease`. Don't use `git merge`, or `git pull` without `--rebase` or `--ff-only`.
 
-## tsconfig.json Import Aliases
+## Import Aliases
 
-The `tsconfig.json` file defines import aliases for cleaner and more maintainable import paths. When working with imports, prefer using these aliases:
+`tsconfig.json` defines these import aliases, which Vitest (`vitest.config.ts`) resolves too:
 
 - `@styles/*`: maps to `src/styles/*`
 - `@components/*`: maps to `src/components/*`
 - `@assets/*`: maps to `src/assets/*`
 - `@layouts/*`: maps to `src/layouts/*`
 - `@utils/*`: maps to `src/utils/*`
+
+Use an alias where it makes an import shorter than the relative path. Compare the two without the `.ts` extension; on a tie, keep the relative path. For example:
+
+- A component importing a util uses `@utils/getBaseUrl`, not `../../utils/getBaseUrl`.
+- A component importing a sibling, or one a folder over, uses the relative path: `../expando/ExpandoLink.astro`, not `@components/expando/ExpandoLink.astro`.
+- A test beside its module imports it as `./module`.
+
+This applies in `src/` and `tests/`. Code that Node loads before Vite (`astro.config.ts`, `scripts/`, `upgrades/`) uses relative paths.
 
 ## Astro Configuration (astro.config.ts)
 
@@ -141,7 +149,7 @@ This project uses [Vitest](https://vitest.dev/) for unit testing utility functio
 
 - **Running Tests**: Run unit tests once with `pnpm test` (`vitest run`) or in watch mode with `pnpm test:watch` (`vitest`).
 - **File Naming & Co-location**: Co-locate unit test files alongside the module they test, using the `.test.ts` (or `.spec.ts`) extension (e.g. `src/utils/logCommitHash.test.ts`).
-- **Import Aliases**: Vitest configuration (`vitest.config.ts`) resolves the same import aliases as `tsconfig.json` (`@utils/*`, `@components/*`, `@styles/*`, `@layouts/*`, `@assets/*`). Use path aliases in test files when referencing module code.
+- **Imports**: Vitest resolves the same import aliases as `tsconfig.json`. A test imports its module as `./module`, and anything else by the rule in Import Aliases.
 - **Best Practices**:
   - Always write unit tests when creating new utility functions or modifying existing ones in `src/utils/` or helper modules.
   - Mock browser APIs (like `window.location` or `localStorage`) cleanly using Vitest utilities (`vi.fn()`, `vi.spyOn()`) and reset mocks after tests.

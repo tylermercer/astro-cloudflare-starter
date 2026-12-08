@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import webManifest, { MANIFEST_ICONS } from '@utils/webManifest';
+import webManifest, { MANIFEST_ICONS } from './webManifest';
 
 describe('webManifest', () => {
   const manifest = webManifest({ name: 'My Site', description: 'About things', themeColor: '#123456', backgroundColor: '#ffffff' });

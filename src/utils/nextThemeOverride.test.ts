@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import nextThemeOverride from '@utils/nextThemeOverride';
+import nextThemeOverride from './nextThemeOverride';
 
 describe('nextThemeOverride', () => {
   it('pins the opposite theme when following the system', () => {

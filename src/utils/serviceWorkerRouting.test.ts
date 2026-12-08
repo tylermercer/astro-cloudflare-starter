@@ -5,7 +5,7 @@ import {
   pageCacheKeys,
   pageTitleFromDocumentTitle,
   type RoutableRequest,
-} from '@utils/serviceWorkerRouting';
+} from './serviceWorkerRouting';
 
 const ORIGIN = 'https://example.com';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import robotsTxt, { BLOCKED_CRAWLERS } from '@utils/robotsTxt';
+import robotsTxt, { BLOCKED_CRAWLERS } from './robotsTxt';
 
 describe('robotsTxt', () => {
   it('disallows each blocked crawler and allows everyone else', () => {

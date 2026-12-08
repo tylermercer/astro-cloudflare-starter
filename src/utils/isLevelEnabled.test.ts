@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import isLevelEnabled from '@utils/isLevelEnabled';
-import type { AppMode } from '@utils/getAppMode';
+import isLevelEnabled from './isLevelEnabled';
+import type { AppMode } from './getAppMode';
 
 const modes: AppMode[] = ['local', 'claude', 'pr', 'production'];
 

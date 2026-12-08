@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import isSitemapPage from '@utils/isSitemapPage';
+import isSitemapPage from './isSitemapPage';
 
 describe('isSitemapPage', () => {
   it('lists ordinary pages', () => {

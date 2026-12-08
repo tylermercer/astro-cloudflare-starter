@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ogImageParam, ogImagePath } from '@utils/ogImagePath';
+import { ogImageParam, ogImagePath } from './ogImagePath';
 
 describe('ogImageParam', () => {
   it.each([
