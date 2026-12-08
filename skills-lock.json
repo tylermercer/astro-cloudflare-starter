@@ -6,6 +6,13 @@
       "skillPath": "skills/modern-web-guidance/SKILL.md",
       "source": "GoogleChrome/modern-web-guidance",
       "sourceType": "github"
+    },
+    "varlock": {
+      "commit": "658da7e34f3c99d98378a14531cba971285b388e",
+      "computedHash": "4f3e6c5a0d14b423e905561020a9dcfa77cfe8b645fe448b6edcdb1681b42949",
+      "skillPath": "skills/varlock/SKILL.md",
+      "source": "dmno-dev/varlock",
+      "sourceType": "github"
     }
   },
   "version": 2

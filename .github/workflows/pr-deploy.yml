@@ -27,6 +27,11 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+    # The variables in .env.schema that CI sets. They're set for the whole job because Varlock
+    # reads them twice: when building, and when deploying, to upload them to the Worker.
+    env:
+      PUBLIC_COMMIT_HASH: ${{ github.event.pull_request.head.sha }}
+      IS_PR_DEPLOY: 'true'
 
     steps:
       - name: Record workflow start time
@@ -103,8 +108,6 @@ jobs:
 
       - name: Build site
         env:
-          PUBLIC_COMMIT_HASH: ${{ github.event.pull_request.head.sha }}
-          IS_PR_DEPLOY: 'true'
           # Set the repository variable ANTI_LINKROT_STRICT to "false" (Settings > Secrets and
           # variables > Actions > Variables) to let builds through while production's sitemap can't
           # be read, such as during an outage. Delete it afterwards. See src/utils/buildEnv.ts.
@@ -119,10 +122,12 @@ jobs:
         # Workers Previews, not `wrangler versions upload --preview-alias`: that one looks up the
         # account's workers.dev subdomain, which a Worker-scoped API token can't do, and it gives
         # no preview URL to Workers with Durable Objects. The URL comes from wrangler's output
-        # rather than being pieced together from the account's subdomain.
+        # rather than being pieced together from the account's subdomain. varlock-wrangler runs
+        # `wrangler preview`, uploading the variables in .env.schema as the Preview's vars and
+        # secrets, which the built Worker needs.
         run: |
           set -o pipefail
-          pnpm exec wrangler preview --name "${PREVIEW_NAME}" --json
+          pnpm exec varlock-wrangler preview --name "${PREVIEW_NAME}" --json
           url=$(jq -r 'select(.type == "preview") | (.preview_urls, .deployment_urls) | if type == "array" then .[0] else . end | strings' "$WRANGLER_OUTPUT_FILE_PATH" | head -1)
           if [ -z "$url" ]; then
             echo "::error::wrangler preview did not report a Preview URL"

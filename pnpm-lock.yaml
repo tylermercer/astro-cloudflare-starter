@@ -26,6 +26,12 @@ importers:
       '@radix-ui/colors':
         specifier: ^3.0.0
         version: 3.0.0
+      '@varlock/astro-integration':
+        specifier: ^1.4.6
+        version: 1.4.6(@varlock/cloudflare-integration@1.6.4(@cloudflare/vite-plugin@1.70.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(tsx@4.23.15)(yaml@2.9.1))(workerd@1.20261129.1)(wrangler@4.170.0(@types/node@26.6.11)(vitest@4.1.11)))(varlock@1.25.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(tsx@4.23.15)(yaml@2.9.1))(wrangler@4.170.0(@types/node@26.6.11)(vitest@4.1.11)))(astro@7.4.14(@astrojs/markdown-remark@7.3.10(supports-color@10.2.2))(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(tsx@4.23.15)(yaml@2.9.1))(varlock@1.25.0)
+      '@varlock/cloudflare-integration':
+        specifier: ^1.6.4
+        version: 1.6.4(@cloudflare/vite-plugin@1.70.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(tsx@4.23.15)(yaml@2.9.1))(workerd@1.20261129.1)(wrangler@4.170.0(@types/node@26.6.11)(vitest@4.1.11)))(varlock@1.25.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(tsx@4.23.15)(yaml@2.9.1))(wrangler@4.170.0(@types/node@26.6.11)(vitest@4.1.11))
       astro:
         specifier: ^7.4.14
         version: 7.4.14(@astrojs/markdown-remark@7.3.10(supports-color@10.2.2))(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(tsx@4.23.15)(yaml@2.9.1)
@@ -59,6 +65,9 @@ importers:
       utopia-core-scss:
         specifier: ^1.3.1
         version: 1.3.1
+      varlock:
+        specifier: ^1.25.0
+        version: 1.25.0
     devDependencies:
       '@astrojs/check':
         specifier: ^0.9.12
@@ -1467,6 +1476,52 @@ packages:
 
   '@ungap/structured-clone@1.3.3':
     resolution: {integrity: sha512-60YRaenCQcVjYEKOcG824+DRGGIQ3VKErcBoAEDJZz5bKIs2ZG+X/H9Nk+Q6EVkwJk5QNApxbrc5QtBSwtrXAg==}
+
+  '@varlock/astro-integration@1.4.6':
+    resolution: {integrity: sha512-H1d6qvYLqeBXLDsDtPRTkjfQvTi+zNWNWNyKfNBeQAbWx3fC9V0rmoCZBlly5Rk4yfZcA/RwYl9eIuCKeo4p4Q==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@varlock/cloudflare-integration': ^1.6.4
+      astro: '>=4'
+      varlock: ^1.25.0
+    peerDependenciesMeta:
+      '@varlock/cloudflare-integration':
+        optional: true
+
+  '@varlock/cloudflare-integration@1.6.4':
+    resolution: {integrity: sha512-6zT8kjKwHu1r4rAH8qRoYdYuYAenfrrNcyA/DRuIXUb9Np6gLmMzS/PxqtTi2GGWEaknWPGm7DJU4eMkqiW85A==}
+    engines: {node: '>=22'}
+    hasBin: true
+    peerDependencies:
+      '@cloudflare/vite-plugin': '>=1'
+      varlock: ^1.25.0
+      vite: '>=5'
+      wrangler: '>=3'
+    peerDependenciesMeta:
+      '@cloudflare/vite-plugin':
+        optional: true
+      vite:
+        optional: true
+      wrangler:
+        optional: true
+
+  '@varlock/native-helper-darwin@1.24.0':
+    resolution: {integrity: sha512-/uMRBzTZxdtlwyszdPbamFojDfRQYTNY0l20SoX8UoTXrI+Kq7B3tt2ZDP0WfOhb9EAP1egAewBuGLj8NzemMQ==}
+    os: [darwin]
+
+  '@varlock/native-helper-linux-arm64@1.24.0':
+    resolution: {integrity: sha512-o2cMTiRtFNMNijxQxb8I7L6aQnEOTxB4QKYIZKAqbjoUCAFhStCwl1n2hj1J/rvCegSSaJT040T7r4culNZEqg==}
+    cpu: [arm64]
+    os: [linux]
+
+  '@varlock/native-helper-linux-x64@1.24.0':
+    resolution: {integrity: sha512-gToIgVYiYBf5rEdgM2nUV+r/5pPdQWZu6/GW4uZQqYQ0ApRL3ZTPXF2D9FWnDXDhI5CyXnckxokzP5azcSRDBA==}
+    cpu: [x64]
+    os: [linux]
+
+  '@varlock/native-helper-win32-x64@1.24.0':
+    resolution: {integrity: sha512-qudkH54KfX8dBmsQyAlC8BYlPwrxF0Drg6q4MHHVC7l7taTClYNqf6M6xRdIoNynyPDKTTPNjpOvoHwvRanEpg==}
+    os: [win32, linux]
 
   '@vite-pwa/assets-generator@2.0.0':
     resolution: {integrity: sha512-GBjHBLBzOP1GDJTc7MjeDdeJTi+PS9eFjw3HYjNHXnEbkS7vRS/YFwl8VW5/4vWF0Fo35Mji1yXAABvSVzu0Ew==}
@@ -3220,6 +3275,11 @@ packages:
   utopia-core-scss@1.3.1:
     resolution: {integrity: sha512-tRmqfbEeKP4NWhKFPiFg+GP4bXom4nUXqotkAANy+cE7GVH6vGyOYrhyUS5SHsYDh3X8Bgz+aSMFzgATT1Cpew==}
 
+  varlock@1.25.0:
+    resolution: {integrity: sha512-SBTZzrqQD+er1dPCJLE/BzHsCHKJj6j3HHuJHq4b+erDB06MS3MZ/EUgXwKkCytYiM97BZyLk8Plf6Qs2ezkGg==}
+    engines: {bun: '>=1.3.3', node: '>=22.3.0'}
+    hasBin: true
+
   verkit@0.5.0:
     resolution: {integrity: sha512-u4J1hr6Y+C/hit34GwL3eIcUf3wngT8TlYUjK7tk0jxydKLAq3sYvifjdTDA6U3KCKRcQCQDGf/srjxfZF3l7g==}
     engines: {node: '>=18.12.0'}
@@ -4718,6 +4778,33 @@ snapshots:
       '@types/yargs-parser': 21.0.3
 
   '@ungap/structured-clone@1.3.3': {}
+
+  '@varlock/astro-integration@1.4.6(@varlock/cloudflare-integration@1.6.4(@cloudflare/vite-plugin@1.70.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(tsx@4.23.15)(yaml@2.9.1))(workerd@1.20261129.1)(wrangler@4.170.0(@types/node@26.6.11)(vitest@4.1.11)))(varlock@1.25.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(tsx@4.23.15)(yaml@2.9.1))(wrangler@4.170.0(@types/node@26.6.11)(vitest@4.1.11)))(astro@7.4.14(@astrojs/markdown-remark@7.3.10(supports-color@10.2.2))(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(tsx@4.23.15)(yaml@2.9.1))(varlock@1.25.0)':
+    dependencies:
+      astro: 7.4.14(@astrojs/markdown-remark@7.3.10(supports-color@10.2.2))(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(tsx@4.23.15)(yaml@2.9.1)
+      varlock: 1.25.0
+    optionalDependencies:
+      '@varlock/cloudflare-integration': 1.6.4(@cloudflare/vite-plugin@1.70.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(tsx@4.23.15)(yaml@2.9.1))(workerd@1.20261129.1)(wrangler@4.170.0(@types/node@26.6.11)(vitest@4.1.11)))(varlock@1.25.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(tsx@4.23.15)(yaml@2.9.1))(wrangler@4.170.0(@types/node@26.6.11)(vitest@4.1.11))
+
+  '@varlock/cloudflare-integration@1.6.4(@cloudflare/vite-plugin@1.70.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(tsx@4.23.15)(yaml@2.9.1))(workerd@1.20261129.1)(wrangler@4.170.0(@types/node@26.6.11)(vitest@4.1.11)))(varlock@1.25.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(tsx@4.23.15)(yaml@2.9.1))(wrangler@4.170.0(@types/node@26.6.11)(vitest@4.1.11))':
+    dependencies:
+      varlock: 1.25.0
+    optionalDependencies:
+      '@cloudflare/vite-plugin': 1.70.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(tsx@4.23.15)(yaml@2.9.1))(workerd@1.20261129.1)(wrangler@4.170.0(@types/node@26.6.11)(vitest@4.1.11))
+      vite: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(tsx@4.23.15)(yaml@2.9.1)
+      wrangler: 4.170.0(@types/node@26.6.11)(vitest@4.1.11)
+
+  '@varlock/native-helper-darwin@1.24.0':
+    optional: true
+
+  '@varlock/native-helper-linux-arm64@1.24.0':
+    optional: true
+
+  '@varlock/native-helper-linux-x64@1.24.0':
+    optional: true
+
+  '@varlock/native-helper-win32-x64@1.24.0':
+    optional: true
 
   '@vite-pwa/assets-generator@2.0.0(@types/node@26.6.11)':
     dependencies:
@@ -7113,6 +7200,13 @@ snapshots:
       ufo: 1.6.4
 
   utopia-core-scss@1.3.1: {}
+
+  varlock@1.25.0:
+    optionalDependencies:
+      '@varlock/native-helper-darwin': 1.24.0
+      '@varlock/native-helper-linux-arm64': 1.24.0
+      '@varlock/native-helper-linux-x64': 1.24.0
+      '@varlock/native-helper-win32-x64': 1.24.0
 
   verkit@0.5.0: {}
 
