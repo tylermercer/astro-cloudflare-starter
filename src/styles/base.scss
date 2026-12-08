@@ -103,8 +103,9 @@
         padding: 0.1em 0.35em;
         background-color: var(--gray-a3);
         color: var(--gray-12);
-        // Keeps names like `l-stack` from breaking at the hyphen.
-        white-space: nowrap;
+        // Wraps like the text around it; each line keeps its own padding and fill.
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
     }
 
     pre {
