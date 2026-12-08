@@ -1,0 +1,744 @@
+diff --git a/.agents/skills/varlock/SKILL.md b/.agents/skills/varlock/SKILL.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..52d7fe776b2ef178b85fd146be02cd9cbe349d58
+--- /dev/null
++++ b/.agents/skills/varlock/SKILL.md
+@@ -0,0 +1,368 @@
++---
++name: varlock
++description: >-
++  Secure environment variable management with Varlock.
++  Use when handling secrets, API keys, credentials, or any sensitive configuration.
++  Ensures secrets are never exposed in terminal, logs, or LLM context.
++
++  Provides guidance around integrating varlock into a project, reading/editing .env.schema and other .env files, using the varlock CLI, adding plugins and framework integrations.
++
++  Trigger phrases include "environment variable", "env var", "secrets", ".env", "API key", "credentials", "sensitive", "varlock"
++---
++
++# Varlock
++
++This skill helps securely manage env vars and secrets in your project using varlock.
++
++> **Docs**: https://varlock.dev
++> **Repo**: https://github.com/dmno-dev/varlock
++
++Varlock uses `.env.schema` (instead of `.env.example`) to provide a single source of truth for your project's env vars. Schema info is expressed using `@decorator` style comments. Sensitive values can be set in git-ignored `.env.local` files, passed in via the environment, or use functions to load from secure backends like 1Password, Vault, AWS, etc.
++
++Basic `.env.schema` example:
++```env-spec
++# @defaultSensitive=false @defaultRequired=infer
++# @currentEnv=$APP_ENV
++# @generateTsTypes(path=env.d.ts)
++# ---
++
++# @type=enum(dev, staging, prod)
++APP_ENV=dev
++
++# @type=url
++API_URL=https://api.example.com
++
++# Description of this var
++# @sensitive @required @type=string(startsWith=sk-)
++# @docs(https://xyzapi.com/docs/auth)
++XYZ_API_KEY=
++```
++
++Your `.env.schema` is committed to version control and safe for agents to read and update. The `varlock` CLI helps load and validate env vars while masking anything sensitive, and can securely inject env vars into commands.
++
++**NOTE:** If varlock is installed locally via `package.json` (not as a standalone binary), invoke it via your package manager — e.g., `pnpm exec varlock load`, `bunx varlock load`, `npm exec varlock load`. Check the project's package manager before running CLI commands.
++
++## CRITICAL: Security rules
++
++These rules are non-negotiable:
++
++### Do not expose secrets
++
++```bash
++# NEVER do these - exposes secrets to agent context
++cat .env
++cat .env.local
++echo $SECRET_KEY
++printenv | grep API
++
++# SAFE alternatives
++varlock load --agent    # JSON output, sensitive values redacted
++varlock load            # human-readable, sensitive values masked
++cat .env.schema         # schema only, no secret values
++```
++
++If the user needs to see a sensitive value, tell them to run `varlock reveal VAR_NAME`.
++
++### File access rules
++
++- **Safe to read and edit:** `.env.schema` and any other git-committed `.env` files (usually env-specific files like `.env.development`)
++- **Do not read or edit:** `.env`, `.env.local`, `.env.[env].local`, or other gitignored value/override files — these may contain unencrypted secrets
++- **Do not log or quote** raw secret values in code, comments, or chat
++
++### Sensitivity rules
++
++- Items marked `@sensitive` must not have that decorator removed without confirming with the user
++- Ask the user to edit secret values in their local/gitignored env files or their secret provider (1Password, AWS, etc.) — never fill in secrets yourself
++
++### When the user asks to "show me the .env file"
++
++Do not read `.env` or `.env.local` directly. Instead run `varlock load` to show masked values, or read `.env.schema` to show the schema. Explain that reading env files directly could expose secrets.
++
++### When the user asks to "update/set a secret"
++
++Do not write secret values yourself. Tell the user to either:
++1. Update it in their secret provider (1Password, AWS, etc.) and then help them wire it up
++2. Edit the value in their `.env.local` file manually
++  - ideally encrypt it by using `varlock(prompt)` as the value, then run `varlock load` to be prompted
++
++Then run `varlock load --agent` to validate.
++
++## File roles
++
++| File | Role | Agent may edit? |
++|------|------|-----------------|
++| `.env.schema` | Schema, defaults, decorators, descriptions | Yes |
++| `.env.[env]` | Environment-specific tracked config (e.g. `.env.production`) | Yes |
++| `.env`, `.env.local` | Local/gitignored values and overrides | No — tell user to edit |
++| `.env.[env].local` | Environment-specific local overrides (gitignored) | No — tell user to edit |
++| `.env.example` | Legacy example file; migrate into schema | Review with user |
++
++Ensure `.env.schema` and tracked env-specific files are not gitignored (`!.env.schema`, `!.env.production`, etc. in `.gitignore` if needed).
++
++### Environment-specific files and precedence
++
++When `@currentEnv` is set in `.env.schema` (e.g., `@currentEnv=$APP_ENV`), varlock automatically loads matching environment-specific files. Files are applied in increasing precedence order:
++
++`.env.schema` < `.env` < `.env.local` < `.env.[currentEnv]` < `.env.[currentEnv].local` < `process.env`
++
++For example, if `APP_ENV=staging`, then `.env.staging` and `.env.staging.local` will be loaded automatically if they exist. A value in `.env.local` overrides one in `.env.schema`, and `process.env` always wins.
++
++A bare `KEY=` sets no value at all, so it does not override a value from a lower-precedence file. Use `KEY=""` to override with an empty string.
++
++## Schema syntax
++
++### Root decorators (file header)
++
++Root decorators go in comment blocks at the top of the file, before the first item. A `# ---` divider usually separates the header from items.
++
++| Decorator | Purpose | If absent |
++|-----------|---------|-----------|
++| `@currentEnv=$VAR` | Sets which item determines the active environment | — |
++| `@defaultRequired=bool\|infer` | Default required state for items in this file | `true` |
++| `@defaultSensitive=bool\|inferFromPrefix(PREFIX)` | Default sensitive state for items in this file | `true` |
++| `@generateTsTypes(path=./env.d.ts)` | Auto-generate TypeScript env declarations (deprecated alias: `@generateTypes(lang=ts)`) | — |
++| `@generatePythonEnv` / `@generateRustEnv` / `@generateGoEnv` / `@generatePhpEnv` / `@generateJavaEnv` / `@generateCsharpEnv` `(path=...)` | Generate a typed env module for that language | — |
++| `@import(path, ...keys?)` | Import schema/values from another .env file or directory | — |
++| `@plugin(@varlock/name-plugin)` | Load a plugin | — |
++| `@setValuesBulk(resolver)` | Inject multiple values from an external source | — |
++| `@disable` | Disable loading this file (can use `=forEnv(test)`) | `false` |
++
++- `@defaultSensitive` defaults to `true` — all items are sensitive unless explicitly marked `@public` or `@sensitive=false`. Set `@defaultSensitive=false` to flip the default.
++- `@defaultRequired=infer`: items with a value in the schema are required, items without are optional. Without this decorator, items default to required
++- `varlock init` writes `@defaultRequired=infer` and `@defaultSensitive=false` into the schema it generates, so most existing projects run with those rather than the absent-decorator behavior. Read the file header before assuming either
++- Item defaults (`@defaultRequired`, `@defaultSensitive`) only apply to items defined in the same file. An item defined only in a `.env.local` or an imported file falls back to the built-in defaults (required, sensitive), no matter what the root schema sets
++- `@defaultSensitive=inferFromPrefix(PUBLIC_)`: items with keys starting with `PUBLIC_` are not sensitive, all others are
++- `@import()` accepts `enabled=expr` for conditional imports and `allowMissing=true` for optional imports
++
++### Item decorators
++
++Decorators in comment lines directly preceding a config item are attached to that item. A blank line breaks the association.
++
++| Decorator | Purpose |
++|-----------|---------|
++| `@required` / `@optional` | Override default required state |
++| `@sensitive` / `@public` | Override default sensitive state |
++| `@type=dataType` | Set validation/coercion type |
++| `@example="value"` | Example value (for docs, not used at runtime) |
++| `@docs(url)` or `@docs(label, url)` | Link to related documentation (can be used multiple times) |
++| `@icon=collection:name` | Iconify icon ID for generated docs |
++| `@auditIgnore` | Suppress "unused in code" warning from `varlock audit` |
++
++Decorator values can use resolver functions: `@required=forEnv(prod)`, `@sensitive=not(forEnv(dev))`.
++
++### Common data types (`@type=`)
++
++`string(startsWith=X)`, `string(matches=regex("^pattern$"))`, `number`, `boolean`, `url`, `email`, `port`, `enum(a, b, c)`, `ipAddress`, `semver`
++
++Plain `string` is the default — do not add `@type=string`, just omit `@type` entirely. Only use `@type` when you need a specific type or string constraints. See https://varlock.dev/reference/data-types/
++
++### Resolver functions (values)
++
++Instead of static values, items can use resolver functions:
++
++```env-spec
++# Reference another item ($VAR and ${VAR} are shorthand for ref(VAR))
++FULL_URL=${API_URL}/v2/users
++
++# Execute a CLI command
++SECRET=exec(`op read "op://vault/item/field"`)
++
++# Conditional logic
++API_URL=if(eq($APP_ENV, prod), https://api.example.com, http://localhost:3000)
++
++# First non-empty value
++FALLBACK_VAR=fallback($PRIMARY, $SECONDARY, "default")
++
++# Map one value to another
++APP_ENV=remap($CI_BRANCH, "main", production, regex(".*"), preview, undefined, development)
++
++# Check environment (based on @currentEnv)
++# @required=forEnv(prod, staging)
++PROD_ONLY_KEY=
++```
++
++Key functions: `ref()`, `concat()`, `exec()`, `fallback()`, `if()`, `eq()`, `not()`, `and()`, `or()`, `isEmpty()`, `ifs()`, `remap()`, `forEnv()`
++
++See https://varlock.dev/reference/functions/
++
++## Setting sensitive values
++
++There are two main approaches — they can be used together.
++
++### Approach 1: Plugins (version-controlled secret references)
++
++Varlock plugins let you declaratively reference secrets from external providers directly in your `.env.schema`. The references are safe to commit — actual values are fetched at load time.
++
++```env-spec title=".env.schema"
++# @plugin(@varlock/1password-plugin)
++# @initOp(token=$OP_TOKEN, allowAppAuth=forEnv(dev))
++# ---
++# @sensitive @type=opServiceAccountToken
++OP_TOKEN=
++# @sensitive
++MY_SECRET=op(op://my-vault/item-name/field-name)
++```
++
++Each plugin provides its own resolver functions (e.g., `op()` for 1Password, `awsSecret()` for AWS). See [Plugins](#plugins) below for the full list and https://varlock.dev/guides/plugins/ for setup details.
++
++### Approach 2: Local encryption with `varlock()` (git-ignored files)
++
++For secrets stored locally in git-ignored files like `.env.local`, use the `varlock()` function for device-local encryption so nothing is stored in plaintext:
++
++```env-spec title=".env.local"
++# Encrypted value — decrypted automatically at load time
++API_KEY=varlock("local:<encrypted-payload>")
++
++# Prompt mode — on next `varlock load`, user is prompted to enter the value
++# which is encrypted and written back to this file automatically
++NEW_SECRET=varlock(prompt)
++```
++
++**How to encrypt values:**
++- **Interactive prompt:** Set the value to `varlock(prompt)` and run `varlock load` — the user will be prompted securely, and the encrypted value replaces the placeholder automatically
++- **Encrypt in bulk:** `varlock encrypt --file .env.local` encrypts all sensitive plaintext values in-place
++- **Encrypt a single value:** `varlock encrypt` prompts for a value and prints the encrypted result to copy/paste
++- **Pipe via stdin:** To encrypt a value without exposing it in your context (e.g., a generated key or a value read from another tool), pipe it into `varlock encrypt`:
++  ```bash
++  some-cli-that-outputs-secret | varlock encrypt
++  # prints: SOME_SENSITIVE_KEY=varlock("local:<encrypted>")
++  ```
++  This keeps the plaintext secret out of shell history and agent context.
++
++Encryption is hardware-backed on macOS (Secure Enclave + Touch ID), Windows (DPAPI + Windows Hello), and Linux (TPM2), with a file-based fallback on all platforms. On macOS, `keychain()` is also available as a built-in alternative that stores values in the system keychain.
++
++See https://varlock.dev/guides/local-encryption/
++
++## Organization
++
++Ask the user how their repo is structured before designing the env layout.
++
++**Single project:** one `.env.schema` at the repo root is usually enough.
++
++**Monorepo / multi-app:** use `@import()` to share common config:
++
++```env-spec title="apps/web/.env.schema"
++# Import shared config from root (directory form: also loads root .env / .env.local)
++# @import(../../)
++# Import from a sibling service (specific keys only)
++# @import(../api/.env.schema, pick=[SHARED_API_URL, SHARED_DB_HOST])
++# ---
++APP_PUBLIC_URL=http://localhost:3000
++```
++
++- **Root schema** — shared service URLs, org-wide defaults, common keys
++- **Per-app schemas** — app-specific items, importing what they need from root/siblings
++- Keep imports explicit; avoid circular imports
++
++Discuss with the user: which values belong at the root vs per-package, which environments they use.
++
++See https://varlock.dev/guides/import/
++
++## Plugins
++
++Plugins add resolver functions, data types, and decorators for external secret providers. Install with `@plugin()` in your `.env.schema`:
++
++```env-spec
++# @plugin(@varlock/1password-plugin)
++```
++
++In JS projects, also install the npm package. With the standalone binary, pin a version: `@plugin(@varlock/1password-plugin@1.2.3)`.
++
++**Available plugins:** 1Password, AWS Secrets Manager, Azure Key Vault, Bitwarden, Dashlane, Doppler, Google Secret Manager, HashiCorp Vault, Infisical, Akeyless, KeePass, Keeper, Passbolt, Proton Pass, Pass, macOS Keychain (built-in).
++
++See https://varlock.dev/plugins/overview/ for setup details for each plugin.
++
++## Integrations (frameworks / runtimes)
++
++Pick the official integration for the project's framework — do not guess. Check https://varlock.dev/integrations/overview/ for the specific guide (Next.js, Vite, Astro, SvelteKit, Bun, Cloudflare, Expo, etc.).
++
++Typical steps:
++1. Confirm `varlock` is installed (`varlock init --agent` or existing dependency)
++2. Follow the integration guide for build/dev wiring, generated types, and any required config
++3. Prefer the integration's recommended entry point (`varlock/auto-load`, Vite plugin, etc.) over ad-hoc `process.env` usage
++
++When a framework integration is active, it handles loading and injecting env vars automatically — `varlock run` is **not needed** for the framework's own dev/build commands. Only use `varlock run -- <cmd>` for other scripts or tools that the integration doesn't cover (e.g., one-off migrations, CLI tools, non-JS commands).
++
++**Migrating from dotenv:** replace `dotenv/config` or `dotenvx run` with the varlock equivalent — see https://varlock.dev/guides/migrate-from-dotenv/
++
++**Non-JS apps/services:** use `varlock run` or pipe `varlock load --format shell` — see https://varlock.dev/integrations/other-languages/
++
++## Setup
++
++**Installing varlock:**
++- **JS projects:** Install as a dev dependency — `npm install -D varlock` (or `bun add -D varlock`, `pnpm add -D varlock`)
++- **Standalone binary (non-JS or global use):** See https://varlock.dev/getting-started/installation/
++
++**Getting started:**
++1. Run `varlock init --agent` to auto-generate an initial `.env.schema` from existing `.env` / `.env.example` files
++2. Review the generated schema with the user — init heuristics are a draft, not final
++3. Optionally install this skill:
++   - **skills** (recommended): `npx skills add dmno-dev/varlock` — update with `npx skills update varlock`
++   - **GitHub CLI** (v2.90+): `gh skill install dmno-dev/varlock varlock` — update with `gh skill update varlock`
++
++## Schema checklist
++
++After init or when editing `.env.schema`:
++
++1. Review auto-generated items — heuristics are not final
++2. Add description comments where names are not self-explanatory
++3. Set `@type` only when not a plain string (omit `@type=string`)
++4. Mark `@required` / `@optional` as needed (or adjust root `@defaultRequired`)
++5. Confirm `@sensitive` on secrets, keys, tokens, and credentials with the user
++6. Move useful values to `@example`; delete dummy placeholders
++7. Add `@docs()` links where helpful
++8. Remove redundant values from other `.env` files after defaults move into the schema
++
++## Validation loop
++
++After schema changes:
++
++```bash
++varlock load --agent
++```
++
++Fix schema and tracked env files based on validation errors. Do not patch gitignored `.local` value files to silence schema errors — ask the user to update secrets locally.
++
++## CLI quick reference
++
++Run `varlock --help` or `varlock <command> --help` for full flags and options.
++
++| Command | Use when |
++|---------|----------|
++| `varlock init --agent` | Setting up varlock non-interactively |
++| `varlock load --agent` | Validating config safely (JSON, sensitive values redacted) |
++| `varlock load` | Showing human-readable validation to the user |
++| `varlock run -- <cmd>` | Injecting resolved env into a process |
++| `varlock printenv VAR_NAME` | Print a single resolved env var to stdout |
++| `varlock reveal` | Securely view/copy a sensitive value |
++| `varlock encrypt` | Encrypt values (single or `--file` for bulk) |
++| `varlock scan` | Scan files for leaked secrets (`--staged` for pre-commit, `--install-hook` to set up) |
++| `varlock audit` | Detect drift between schema and code usage |
++| `varlock codegen` | Explicitly trigger code generation from schema (usually triggered automatically; `typegen` is a deprecated alias) |
++| `varlock lock` | Lock biometric session (requires re-auth on next decrypt) |
++| `varlock freeze` | Resolving once at deploy time into an encrypted file the app boots from (`_VARLOCK_USE_FROZEN_ENV=1` at runtime) |
++
++## Updating an existing project
++
++Keep `.env.schema` as the source of truth. Edit schema and tracked `.env.[env]` files only — not gitignored `.local` files.
++
++1. **Schema changes** — add/remove/rename items in `.env.schema`, update code to match, then `varlock load --agent`
++2. **Secrets** — leave sensitive values empty in schema; ask the user to set them locally or in their secret provider
++3. **Plugins** — add `@plugin()` in the header and prefer plugin resolvers over raw `exec()` when available
++4. **Codegen** — `@generateTsTypes` (and the other `@generate*Env` decorators) run on load by default; use `auto=false` and `varlock codegen` if you need explicit control
++5. **Before commit** — `varlock load --agent`, then `varlock scan --staged`; run `varlock audit` if you renamed keys or suspect drift
++
++See [Schema](https://varlock.dev/guides/schema/), [Secrets](https://varlock.dev/guides/secrets/), and [Monorepos](https://varlock.dev/guides/monorepos/) for deeper patterns.
++
++## Advanced
++
++- Multiple environments: https://varlock.dev/guides/environments/
++- Deploying: framework integrations bake resolved values at build; apps with no build step (Elysia, Hono, Fastify) use `varlock freeze`: https://varlock.dev/guides/frozen-env/
++- Split large schemas with `@import`: https://varlock.dev/guides/import/
++- Device-local encryption: https://varlock.dev/guides/local-encryption/
++- `package.json` config (`varlock.loadPath`): https://varlock.dev/reference/cli-commands/
++- Built-in variables (`$VARLOCK_ENV` for auto-detecting environment): https://varlock.dev/reference/builtin-variables/
++
++## Docs
++
++For details beyond this skill, use the Varlock Docs MCP tool if installed in your AI tool, or refer to https://varlock.dev/guides/schema as a starting point.
+diff --git a/.claude/skills/varlock b/.claude/skills/varlock
+new file mode 120000
+index 0000000000000000000000000000000000000000..6de051b1836b01dc39dd421d5836de00fb6d5d1b
+--- /dev/null
++++ b/.claude/skills/varlock
+@@ -0,0 +1 @@
++../../.agents/skills/varlock
+\ No newline at end of file
+diff --git a/.env.schema b/.env.schema
+new file mode 100644
+index 0000000000000000000000000000000000000000..c52aa2b2c77156c12ea2290848cd583492461e85
+--- /dev/null
++++ b/.env.schema
+@@ -0,0 +1,40 @@
++# The site's environment variables, checked by Varlock (https://varlock.dev/guides/schema/).
++# This file is the one list of them: it's committed and safe to read, unlike .env and .env.local,
++# which hold your own values (.env.local's win). Values set in the process environment (such as
++# by CI) win over all of them. Declare every key those files set: Varlock treats an undeclared
++# one as a secret, and uploads it to the Worker on deploy.
++#
++# Items with a value here are required, and those without are optional (`@defaultRequired=infer`);
++# mark one `@required` to fail the build without it. Items are secrets unless marked `@public`:
++# a secret is redacted from logs, kept out of client bundles, and uploaded as a Cloudflare secret
++# on deploy. Mark each secret `@sensitive` anyway, so it stays one if the default changes.
++#
++# @defaultSensitive=true
++# @defaultRequired=infer
++# @generateTsTypes(path=env.d.ts, icons=false)
++# ---
++
++# The commit being built, logged in the browser console. Set by CI.
++# @public
++PUBLIC_COMMIT_HASH=
++
++# Set by CI when building a pull request's preview deploy (see src/utils/env.ts).
++# @public @type=boolean
++IS_PR_DEPLOY=false
++
++# Set when a coding agent builds the site to check its work.
++# @public @type=boolean
++CLAUDE_ENV=false
++
++# Set to "false" (from the ANTI_LINKROT_STRICT repository variable, on the build step) to let CI
++# builds through while production's sitemap can't be read. See src/utils/buildEnv.ts.
++# @public
++ANTI_LINKROT_STRICT=
++
++# The Cloudflare account wrangler deploys to. CI sets it from the CLOUDFLARE_ACCOUNT_ID secret on
++# the deploy steps; locally it can live in .env. varlock-wrangler uploads every declared variable
++# that has a value, so this also lands on the Worker, which doesn't use it (harmless: an account ID
++# isn't a credential). Don't declare CLOUDFLARE_API_TOKEN the same way, or the token would be
++# uploaded to the Worker: keep it in CI's secrets only (locally, `wrangler login` replaces it).
++# @sensitive
++CLOUDFLARE_ACCOUNT_ID=
+diff --git a/.github/workflows/pr-deploy.yml b/.github/workflows/pr-deploy.yml
+index 977a07a27941182364d3418b93a9dcc44d26e999..5d896ce68748a71f2f726b06ea2368dec070f743 100644
+--- a/.github/workflows/pr-deploy.yml
++++ b/.github/workflows/pr-deploy.yml
+@@ -27,6 +27,11 @@ jobs:
+     permissions:
+       contents: read
+       pull-requests: write
++    # The variables in .env.schema that CI sets. They're set for the whole job because Varlock
++    # reads them twice: when building, and when deploying, to upload them to the Worker.
++    env:
++      PUBLIC_COMMIT_HASH: ${{ github.event.pull_request.head.sha }}
++      IS_PR_DEPLOY: 'true'
+ 
+     steps:
+       - name: Record workflow start time
+@@ -103,8 +108,6 @@ jobs:
+ 
+       - name: Build site
+         env:
+-          PUBLIC_COMMIT_HASH: ${{ github.event.pull_request.head.sha }}
+-          IS_PR_DEPLOY: 'true'
+           # Set the repository variable ANTI_LINKROT_STRICT to "false" (Settings > Secrets and
+           # variables > Actions > Variables) to let builds through while production's sitemap can't
+           # be read, such as during an outage. Delete it afterwards. See src/utils/buildEnv.ts.
+@@ -119,10 +122,12 @@ jobs:
+         # Workers Previews, not `wrangler versions upload --preview-alias`: that one looks up the
+         # account's workers.dev subdomain, which a Worker-scoped API token can't do, and it gives
+         # no preview URL to Workers with Durable Objects. The URL comes from wrangler's output
+-        # rather than being pieced together from the account's subdomain.
++        # rather than being pieced together from the account's subdomain. varlock-wrangler runs
++        # `wrangler preview`, uploading the variables in .env.schema as the Preview's vars and
++        # secrets, which the built Worker needs.
+         run: |
+           set -o pipefail
+-          pnpm exec wrangler preview --name "${PREVIEW_NAME}" --json
++          pnpm exec varlock-wrangler preview --name "${PREVIEW_NAME}" --json
+           url=$(jq -r 'select(.type == "preview") | (.preview_urls, .deployment_urls) | if type == "array" then .[0] else . end | strings' "$WRANGLER_OUTPUT_FILE_PATH" | head -1)
+           if [ -z "$url" ]; then
+             echo "::error::wrangler preview did not report a Preview URL"
+diff --git a/.github/workflows/prod.yml b/.github/workflows/prod.yml
+index b4be6f113f9ff7a9aee9f1f3e66098c7b8a1ed25..4389b0870783f242ddfee7f5952af4e0760bf1cb 100644
+--- a/.github/workflows/prod.yml
++++ b/.github/workflows/prod.yml
+@@ -29,6 +29,10 @@ jobs:
+     runs-on: ubuntu-latest
+     permissions:
+       contents: read
++    # The variables in .env.schema that CI sets. They're set for the whole job because Varlock
++    # reads them twice: when building, and when deploying, to upload them to the Worker.
++    env:
++      PUBLIC_COMMIT_HASH: ${{ github.sha }}
+ 
+     steps:
+       - name: Checkout repository
+@@ -75,7 +79,6 @@ jobs:
+ 
+       - name: Build site
+         env:
+-          PUBLIC_COMMIT_HASH: ${{ github.sha }}
+           # Set the repository variable ANTI_LINKROT_STRICT to "false" (Settings > Secrets and
+           # variables > Actions > Variables) to let builds through while production's sitemap can't
+           # be read, such as during an outage. Delete it afterwards. See src/utils/buildEnv.ts.
+@@ -86,9 +89,11 @@ jobs:
+           pnpm prune-assets-cache || echo "::warning::Pruning assets-cache failed"
+ 
+       - name: Deploy to Cloudflare
+-        # --strict stops the deploy if it would delete or change resources configured in the
+-        # Cloudflare dashboard that wrangler.jsonc doesn't know about.
+-        run: pnpm exec wrangler deploy --strict
++        # varlock-wrangler runs `wrangler deploy`, uploading the variables in .env.schema as the
++        # Worker's vars and secrets, which the built Worker needs. --strict stops the deploy if it
++        # would delete or change resources configured in the Cloudflare dashboard that
++        # wrangler.jsonc doesn't know about.
++        run: pnpm exec varlock-wrangler deploy --strict
+         env:
+           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+diff --git a/.gitignore b/.gitignore
+index a1bf43a6225059572f4a15d27e9cc267a94f068f..d2864d87d4fcb4c4a6b53f312c52ce049f7b6385 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -4,6 +4,8 @@ dist/
+ # generated types
+ .astro/
+ worker-configuration.d.ts
++# Varlock's types for the variables in .env.schema, written whenever it loads them
++/env.d.ts
+ 
+ # dependencies
+ node_modules/
+@@ -32,6 +34,7 @@ assets-cache/
+ 
+ # local secrets
+ .env.local
++.env.*.local
+ .dev.vars
+ 
+ # Claude-created worktrees
+diff --git a/README.md b/README.md
+index 4a67bbeff9fa5e54da60e243f55d68d6b72a5763..3c3f94a61b11278f6d7108fc2a10846e72a63759 100644
+--- a/README.md
++++ b/README.md
+@@ -41,7 +41,11 @@ Aliases are configured for the following directories:
+ 
+ `.github/workflows/prod.yml` type checks, tests, builds and deploys each push to `main`. `.github/workflows/pr-deploy.yml` does the same for each pull request, but deploys it as a [Workers Preview](https://developers.cloudflare.com/workers/configuration/previews/) and comments its URL on the PR. PR builds have `IS_PR_DEPLOY=true`, so features behind `staging` feature flags are on in them.
+ 
+-Workers Previews (`wrangler preview`) were in private beta when this was written. If your account can't use them yet, deploy PRs with `pnpm exec wrangler versions upload --preview-alias <branch-slug>` instead, which needs an API token that can read the account's workers.dev subdomain.
++Workers Previews (`wrangler preview`) were in private beta when this was written. If your account can't use them yet, deploy PRs with `pnpm exec varlock-wrangler versions upload --preview-alias <branch-slug>` instead, which needs an API token that can read the account's workers.dev subdomain.
++
++### Environment variables and secrets
++
++[Varlock](https://varlock.dev) checks the site's environment variables against `.env.schema`, which lists each one with its type, whether it's required and whether it's a secret. Code reads them with `import { ENV } from 'varlock/env'`. Put your own values, including secrets, in `.env.local` (git-ignored), not in `.dev.vars`, which Varlock replaces, and declare each one in `.env.schema`: Varlock treats a key it doesn't know as a secret. Deploys run through `varlock-wrangler`, which uploads the variables to the Worker, secrets as Cloudflare secrets. Run `pnpm exec varlock load` to see whether everything's set.
+ 
+ ### Daily builds (off by default)
+ 
+@@ -51,7 +55,7 @@ To rebuild and deploy the site every day at 15:00 UTC, uncomment the `schedule`
+ 
+ `@layouts/Base.astro` invokes the utility function `logCommitHash` (from `@utils`) to log the current build's commit hash on page load. This hash is provided by the deployment pipeline.
+ 
+-**To remove:** Delete `src/utils/logCommitHash.ts`, remove the script tag from `src/layouts/Base.astro`, and delete `PUBLIC_COMMIT_HASH: ${{ ... }}` from the workflows in `.github/workflows/`.
++**To remove:** Delete `src/utils/logCommitHash.ts`, remove the script tag from `src/layouts/Base.astro`, and delete `PUBLIC_COMMIT_HASH` from `.env.schema` and from the workflows in `.github/workflows/`.
+ 
+ ### Fonts without layout shift
+ 
+diff --git a/astro.config.ts b/astro.config.ts
+index f4b1659338d12df5c57cd6465b444cc1aa1bba62..ce360402479ab3fd3774f062b42db4770ba5d178 100644
+--- a/astro.config.ts
++++ b/astro.config.ts
+@@ -1,5 +1,6 @@
+ import cloudflare from "@astrojs/cloudflare";
+-import { defineConfig, envField } from 'astro/config';
++import { defineConfig } from 'astro/config';
++import varlock from '@varlock/astro-integration';
+ import { FontaineTransform } from 'fontaine';
+ import { satteri } from '@astrojs/markdown-satteri';
+ import sitemap from '@astrojs/sitemap';
+@@ -15,16 +16,6 @@ import { isStrictLinkCheckBuild } from './src/utils/buildEnv.ts';
+ export default defineConfig({
+   // The site's address, which canonical, sitemap and Open Graph URLs start with.
+   site: 'https://astroflare.tylermercer.net',
+-  env: {
+-    schema: {
+-      // The commit being built, logged in the browser console. Set by CI.
+-      PUBLIC_COMMIT_HASH: envField.string({ context: "client", access: "public", optional: true }),
+-      // Set by CI when building a pull request's preview deploy (see src/utils/env.ts).
+-      IS_PR_DEPLOY: envField.boolean({ context: "client", access: "public", default: false }),
+-      // Set when a coding agent builds the site to check its work.
+-      CLAUDE_ENV: envField.boolean({ context: "client", access: "public", default: false }),
+-    },
+-  },
+   adapter: cloudflare({
+     // Prerender static pages in Node rather than workerd, so build-time code can use Node: the
+     // Open Graph images (src/pages/og-images/) render with sharp and read their fonts from disk.
+@@ -32,6 +23,10 @@ export default defineConfig({
+     prerenderEnvironment: 'node',
+   }),
+   integrations: [
++    // Loads and checks the environment variables declared in .env.schema, and gives code typed
++    // access to them with `import { ENV } from 'varlock/env'`. On Cloudflare, the built Worker
++    // gets them from deploys made with `varlock-wrangler` (see the workflows).
++    varlock(),
+     // Writes sitemap-index.xml, which robots.txt links to. Pages kept out of search engines are
+     // listed in src/utils/isSitemapPage.ts.
+     sitemap({ filter: isSitemapPage }),
+diff --git a/example.dev.vars b/example.dev.vars
+deleted file mode 100644
+index 19fbd3ed3f4ee48dcdf9333047f66e00dfbeaf87..0000000000000000000000000000000000000000
+--- a/example.dev.vars
++++ /dev/null
+@@ -1,3 +0,0 @@
+-# The names of the secrets the Worker reads, with placeholder values. `pnpm types` generates
+-# the `Env` type from this file instead of your own .dev.vars, so add each new secret here.
+-# (It isn't named .dev.vars.example because agents are denied reading .dev.vars.* files.)
+diff --git a/package.json b/package.json
+index 56dc00ae29daf234664c720d044c7c1737928ca4..e2ab73a03da0d76aefd5c53e03c687ca417c917f 100644
+--- a/package.json
++++ b/package.json
+@@ -3,7 +3,7 @@
+   "type": "module",
+   "version": "0.0.1",
+   "scripts": {
+-    "types": "wrangler types --env-file example.dev.vars --include-runtime=false",
++    "types": "varlock-wrangler types --include-runtime=false",
+     "dev": "pnpm types && astro dev",
+     "build": "astro build",
+     "check": "pnpm types && astro check",
+@@ -23,6 +23,8 @@
+     "@fontsource-variable/figtree": "^5.3.0",
+     "@fontsource/figtree": "^5.3.0",
+     "@radix-ui/colors": "^3.0.0",
++    "@varlock/astro-integration": "^1.4.6",
++    "@varlock/cloudflare-integration": "^1.6.4",
+     "astro": "^7.4.14",
+     "bezier-easing": "^2.1.0",
+     "colorjs.io": "^0.5.2",
+@@ -33,7 +35,8 @@
+     "satori-html": "^0.3.2",
+     "satteri": "^0.11.7",
+     "sharp": "^0.33.5",
+-    "utopia-core-scss": "^1.3.1"
++    "utopia-core-scss": "^1.3.1",
++    "varlock": "^1.25.0"
+   },
+   "devDependencies": {
+     "@astrojs/check": "^0.9.12",
+diff --git a/skills-lock.json b/skills-lock.json
+index 9a9b1a15150648b84b3bd527a3a3006692c83c04..2f3c33aee465b2c6b1f418dc786e0508bf7c309e 100644
+--- a/skills-lock.json
++++ b/skills-lock.json
+@@ -6,6 +6,13 @@
+       "skillPath": "skills/modern-web-guidance/SKILL.md",
+       "source": "GoogleChrome/modern-web-guidance",
+       "sourceType": "github"
++    },
++    "varlock": {
++      "commit": "658da7e34f3c99d98378a14531cba971285b388e",
++      "computedHash": "4f3e6c5a0d14b423e905561020a9dcfa77cfe8b645fe448b6edcdb1681b42949",
++      "skillPath": "skills/varlock/SKILL.md",
++      "source": "dmno-dev/varlock",
++      "sourceType": "github"
+     }
+   },
+   "version": 2
+diff --git a/src/cloudflare-workers.d.ts b/src/cloudflare-workers.d.ts
+index 0c7524d321ae6b920537c0b8bb7f27eb3dda8509..853e1a5034da9863d865a1f5fe261b65e05eb978 100644
+--- a/src/cloudflare-workers.d.ts
++++ b/src/cloudflare-workers.d.ts
+@@ -2,7 +2,7 @@
+ // `import { env } from 'cloudflare:workers'`. The Cloudflare adapter doesn't declare it, and
+ // `wrangler types --include-runtime=false` leaves it out with the rest of the Workers runtime
+ // types (see the "types" script in package.json). `Env` is the type `wrangler types` generates in
+-// worker-configuration.d.ts from wrangler.jsonc and example.dev.vars.
++// worker-configuration.d.ts from wrangler.jsonc and .env.schema (`varlock-wrangler types`).
+ declare module 'cloudflare:workers' {
+   export const env: Env;
+ }
+diff --git a/src/utils/buildEnv.ts b/src/utils/buildEnv.ts
+index bd6d60fa2a7884d6bb4a3f9e6e9d6d035a7a0177..1c06f6ef4e8f575927a50058bc1d1a3b23cca98a 100644
+--- a/src/utils/buildEnv.ts
++++ b/src/utils/buildEnv.ts
+@@ -1,6 +1,6 @@
+ /**
+- * `process.env`-based environment checks for `astro.config.ts`, where the `astro:env` modules
+- * (and so `./env`) don't exist yet. Everywhere else, use `./env`.
++ * `process.env`-based environment checks for `astro.config.ts`, where `./env` doesn't work
++ * (`import.meta.env.DEV` isn't set while the config loads). Everywhere else, use `./env`.
+  */
+ 
+ type Env = Record<string, string | undefined>;
+diff --git a/src/utils/env.ts b/src/utils/env.ts
+index b8b42d93017651ec159b5b39e6d5cb5624c21264..cf8183adbb2355ffde8655d2290be7084bca6526 100644
+--- a/src/utils/env.ts
++++ b/src/utils/env.ts
+@@ -1,16 +1,16 @@
+ /**
+  * The environment the code is running in, for client scripts, server rendering and Vitest. In
+- * `astro.config.ts`, use `./buildEnv` instead: the `astro:env` modules don't exist yet there.
++ * `astro.config.ts`, use `./buildEnv` instead.
+  */
+-import { CLAUDE_ENV, IS_PR_DEPLOY } from 'astro:env/client';
++import { ENV } from 'varlock/env';
+ import getAppMode from './getAppMode';
+ 
+ export type { AppMode } from './getAppMode';
+ 
+ export const appMode = getAppMode({
+   isDev: import.meta.env.DEV,
+-  claudeEnv: CLAUDE_ENV,
+-  prDeploy: IS_PR_DEPLOY,
++  claudeEnv: ENV.CLAUDE_ENV,
++  prDeploy: ENV.IS_PR_DEPLOY,
+ });
+ 
+ /** True on the dev server (`astro dev`). */
+diff --git a/tests/mocks/astro-env-client.ts b/tests/mocks/astro-env-client.ts
+deleted file mode 100644
+index b61ff85302d20591c2cd7a6d6edee006a41e6f2d..0000000000000000000000000000000000000000
+--- a/tests/mocks/astro-env-client.ts
++++ /dev/null
+@@ -1,5 +0,0 @@
+-// Stands in for Astro's `astro:env/client` virtual module in Vitest (see vitest.config.ts). Tests
+-// that need other values can mock it with `vi.mock('astro:env/client', () => ({ ... }))`.
+-export const PUBLIC_COMMIT_HASH: string | undefined = undefined;
+-export const IS_PR_DEPLOY = false;
+-export const CLAUDE_ENV = false;
+diff --git a/tests/mocks/varlock-env.ts b/tests/mocks/varlock-env.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..106167b20cfaa36382efeb38d39e1bd4cdce6888
+--- /dev/null
++++ b/tests/mocks/varlock-env.ts
+@@ -0,0 +1,8 @@
++// Stands in for Varlock's `varlock/env` module in Vitest (see vitest.config.ts), with the defaults
++// from .env.schema. Tests that need other values can mock it with
++// `vi.mock('varlock/env', () => ({ ENV: { ... } }))`.
++export const ENV = {
++  PUBLIC_COMMIT_HASH: undefined as string | undefined,
++  IS_PR_DEPLOY: false,
++  CLAUDE_ENV: false,
++} as const;
+diff --git a/vitest.config.ts b/vitest.config.ts
+index e295367deb900205405e0b50e7f28f14d3b9d77e..25aee05b83f14b4fc6c7d96f85e9038dd6883f6d 100644
+--- a/vitest.config.ts
++++ b/vitest.config.ts
+@@ -12,8 +12,9 @@ export default defineConfig({
+       '@assets': new URL('./src/assets', import.meta.url).pathname,
+       '@layouts': new URL('./src/layouts', import.meta.url).pathname,
+       '@utils': new URL('./src/utils', import.meta.url).pathname,
+-      // Astro's virtual modules don't exist outside Astro; these stand in for them.
+-      'astro:env/client': new URL('./tests/mocks/astro-env-client.ts', import.meta.url).pathname,
++      // Varlock's `ENV` is filled in by its Astro integration, which tests don't run; this stands
++      // in for it, so tests don't depend on anyone's .env files.
++      'varlock/env': new URL('./tests/mocks/varlock-env.ts', import.meta.url).pathname,
+     },
+   },
+ });
