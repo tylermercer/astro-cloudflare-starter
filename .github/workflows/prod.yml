@@ -29,6 +29,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    # The variables in .env.schema that CI sets. They're set for the whole job because Varlock
+    # reads them twice: when building, and when deploying, to upload them to the Worker.
+    env:
+      PUBLIC_COMMIT_HASH: ${{ github.sha }}
 
     steps:
       - name: Checkout repository
@@ -75,7 +79,6 @@ jobs:
 
       - name: Build site
         env:
-          PUBLIC_COMMIT_HASH: ${{ github.sha }}
           # Set the repository variable ANTI_LINKROT_STRICT to "false" (Settings > Secrets and
           # variables > Actions > Variables) to let builds through while production's sitemap can't
           # be read, such as during an outage. Delete it afterwards. See src/utils/buildEnv.ts.
@@ -86,9 +89,11 @@ jobs:
           pnpm prune-assets-cache || echo "::warning::Pruning assets-cache failed"
 
       - name: Deploy to Cloudflare
-        # --strict stops the deploy if it would delete or change resources configured in the
-        # Cloudflare dashboard that wrangler.jsonc doesn't know about.
-        run: pnpm exec wrangler deploy --strict
+        # varlock-wrangler runs `wrangler deploy`, uploading the variables in .env.schema as the
+        # Worker's vars and secrets, which the built Worker needs. --strict stops the deploy if it
+        # would delete or change resources configured in the Cloudflare dashboard that
+        # wrangler.jsonc doesn't know about.
+        run: pnpm exec varlock-wrangler deploy --strict
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

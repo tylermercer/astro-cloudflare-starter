@@ -1,5 +1,6 @@
 import cloudflare from "@astrojs/cloudflare";
-import { defineConfig, envField } from 'astro/config';
+import { defineConfig } from 'astro/config';
+import varlock from '@varlock/astro-integration';
 import { FontaineTransform } from 'fontaine';
 import { satteri } from '@astrojs/markdown-satteri';
 import sitemap from '@astrojs/sitemap';
@@ -15,16 +16,6 @@ import { isStrictLinkCheckBuild } from './src/utils/buildEnv.ts';
 export default defineConfig({
   // The site's address, which canonical, sitemap and Open Graph URLs start with.
   site: 'https://astroflare.tylermercer.net',
-  env: {
-    schema: {
-      // The commit being built, logged in the browser console. Set by CI.
-      PUBLIC_COMMIT_HASH: envField.string({ context: "client", access: "public", optional: true }),
-      // Set by CI when building a pull request's preview deploy (see src/utils/env.ts).
-      IS_PR_DEPLOY: envField.boolean({ context: "client", access: "public", default: false }),
-      // Set when a coding agent builds the site to check its work.
-      CLAUDE_ENV: envField.boolean({ context: "client", access: "public", default: false }),
-    },
-  },
   adapter: cloudflare({
     // Prerender static pages in Node rather than workerd, so build-time code can use Node: the
     // Open Graph images (src/pages/og-images/) render with sharp and read their fonts from disk.
@@ -32,6 +23,10 @@ export default defineConfig({
     prerenderEnvironment: 'node',
   }),
   integrations: [
+    // Loads and checks the environment variables declared in .env.schema, and gives code typed
+    // access to them with `import { ENV } from 'varlock/env'`. On Cloudflare, the built Worker
+    // gets them from deploys made with `varlock-wrangler` (see the workflows).
+    varlock(),
     // Writes sitemap-index.xml, which robots.txt links to. Pages kept out of search engines are
     // listed in src/utils/isSitemapPage.ts.
     sitemap({ filter: isSitemapPage }),
