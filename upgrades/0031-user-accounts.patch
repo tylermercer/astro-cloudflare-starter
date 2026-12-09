@@ -1,0 +1,1840 @@
+diff --git a/.env.schema b/.env.schema
+index c52aa2b2c77156c12ea2290848cd583492461e85..0d5aafa8c932ad170477008f2c42ab22fa6fd851 100644
+--- a/.env.schema
++++ b/.env.schema
+@@ -38,3 +38,21 @@ ANTI_LINKROT_STRICT=
+ # uploaded to the Worker: keep it in CI's secrets only (locally, `wrangler login` replaces it).
+ # @sensitive
+ CLOUDFLARE_ACCOUNT_ID=
++
++# User accounts (src/auth/auth.ts). Only needed once the `user-accounts` feature flag is on: see
++# AGENTS.md's "User Accounts" section.
++
++# Signs sessions and magic links: a long random string (`openssl rand -base64 32`), different in
++# each environment. Changing it signs everyone out. CI sets it from the BETTER_AUTH_SECRET secret.
++# @sensitive
++BETTER_AUTH_SECRET=
++
++# Sends sign-in emails through Resend. The dev server prints them to the terminal instead, so it
++# doesn't need one. CI sets it from the RESEND_API_KEY secret.
++# @sensitive
++RESEND_API_KEY=
++
++# The address sign-in emails come from, such as `My Site <accounts@mail.example.com>`. Its domain
++# must be verified in Resend.
++# @public
++AUTH_EMAIL_FROM=
+diff --git a/DESIGN.md b/DESIGN.md
+index 8df889f7ff971b88c41ad35ab826eeeb8a144a35..5f8d491099437e69b50975dfa2aa7bef22623c16 100644
+--- a/DESIGN.md
++++ b/DESIGN.md
+@@ -34,6 +34,9 @@ The template's look follows the visual language its sibling sites share (Innerhe
+ 
+ - **Header:** sticky, solid `--gray-1`, with a hairline below; the wordmark (star and site name) on the left and the theme toggle on the right.
+ - **Buttons:** `<button>` or `<a role="button">`. Primary: a solid, square block of `--primary-9` with bold text, darkening on hover. Secondary (`data-variant="secondary"`): transparent with a 1px `--primary-11` border and text. Disabled: 70% opacity.
++- **Text fields:** square, with a 1px `--gray-a7` border on `--gray-1`, a 2px `--primary-9` outline on focus, and a `--danger` border once the reader has left the field invalid (`:user-invalid`). Labels are bold and sit above their field. An error message sits under its field, in `--danger` at `--step--1`, and starts with what to do.
++- **Forms:** a single column (`l-stack`), with the submit button below the fields, labeled with what it does ("Email me a sign-in link", "Save name"). Progress and results go in a `role="status"` line under the button.
++- **Destructive actions** (such as deleting an account): behind a `<details>` with a `--danger` summary under a hairline, and a button filled with `--danger`.
+ - **Cards** (`u-card`): a `--gray-2` fill under a 2px `--primary-9` rule.
+ - **Blockquotes:** a 2px `--primary-9` rule on the left and a `--primary-2` fill.
+ - **Lists:** square bullets, with markers in `--primary-9`.
+diff --git a/drizzle.config.ts b/drizzle.config.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..3715f0955302f2b3ef391e6d2d6d8bb8fe18b5cd
+--- /dev/null
++++ b/drizzle.config.ts
+@@ -0,0 +1,9 @@
++import { defineConfig } from 'drizzle-kit';
++
++// `pnpm db:generate` writes a SQL migration in `migrations/` for each change to the tables in
++// src/db/schema.ts, and wrangler applies them to D1 (the `db:migrate:*` scripts).
++export default defineConfig({
++  dialect: 'sqlite',
++  schema: './src/db/schema.ts',
++  out: './migrations',
++});
+diff --git a/migrations/0000_user-accounts.sql b/migrations/0000_user-accounts.sql
+new file mode 100644
+index 0000000000000000000000000000000000000000..781298add51a3f3ecfa9c67682520c125a7a41f4
+--- /dev/null
++++ b/migrations/0000_user-accounts.sql
+@@ -0,0 +1,61 @@
++CREATE TABLE `account` (
++	`id` text PRIMARY KEY NOT NULL,
++	`account_id` text NOT NULL,
++	`provider_id` text NOT NULL,
++	`user_id` text NOT NULL,
++	`access_token` text,
++	`refresh_token` text,
++	`id_token` text,
++	`access_token_expires_at` integer,
++	`refresh_token_expires_at` integer,
++	`scope` text,
++	`password` text,
++	`created_at` integer NOT NULL,
++	`updated_at` integer NOT NULL,
++	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE cascade
++);
++--> statement-breakpoint
++CREATE INDEX `account_user_id_idx` ON `account` (`user_id`);--> statement-breakpoint
++CREATE TABLE `rate_limit` (
++	`id` text PRIMARY KEY NOT NULL,
++	`key` text NOT NULL,
++	`count` integer NOT NULL,
++	`last_request` integer NOT NULL
++);
++--> statement-breakpoint
++CREATE UNIQUE INDEX `rate_limit_key_unique` ON `rate_limit` (`key`);--> statement-breakpoint
++CREATE TABLE `session` (
++	`id` text PRIMARY KEY NOT NULL,
++	`expires_at` integer NOT NULL,
++	`token` text NOT NULL,
++	`created_at` integer NOT NULL,
++	`updated_at` integer NOT NULL,
++	`ip_address` text,
++	`user_agent` text,
++	`user_id` text NOT NULL,
++	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE cascade
++);
++--> statement-breakpoint
++CREATE UNIQUE INDEX `session_token_unique` ON `session` (`token`);--> statement-breakpoint
++CREATE INDEX `session_user_id_idx` ON `session` (`user_id`);--> statement-breakpoint
++CREATE TABLE `user` (
++	`id` text PRIMARY KEY NOT NULL,
++	`name` text NOT NULL,
++	`email` text NOT NULL,
++	`email_verified` integer DEFAULT false NOT NULL,
++	`image` text,
++	`created_at` integer NOT NULL,
++	`updated_at` integer NOT NULL
++);
++--> statement-breakpoint
++CREATE UNIQUE INDEX `user_email_unique` ON `user` (`email`);--> statement-breakpoint
++CREATE TABLE `verification` (
++	`id` text PRIMARY KEY NOT NULL,
++	`identifier` text NOT NULL,
++	`value` text NOT NULL,
++	`expires_at` integer NOT NULL,
++	`created_at` integer,
++	`updated_at` integer
++);
++--> statement-breakpoint
++CREATE INDEX `verification_identifier_idx` ON `verification` (`identifier`);
+\ No newline at end of file
+diff --git a/migrations/meta/0000_snapshot.json b/migrations/meta/0000_snapshot.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..1b294c29506a719c567e69f046f2b54ef03518c9
+--- /dev/null
++++ b/migrations/meta/0000_snapshot.json
+@@ -0,0 +1,410 @@
++{
++  "version": "6",
++  "dialect": "sqlite",
++  "id": "1b3593fc-c759-4b6c-94c0-ce69e763f318",
++  "prevId": "00000000-0000-0000-0000-000000000000",
++  "tables": {
++    "account": {
++      "name": "account",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "text",
++          "primaryKey": true,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "account_id": {
++          "name": "account_id",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "provider_id": {
++          "name": "provider_id",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "user_id": {
++          "name": "user_id",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "access_token": {
++          "name": "access_token",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false,
++          "autoincrement": false
++        },
++        "refresh_token": {
++          "name": "refresh_token",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false,
++          "autoincrement": false
++        },
++        "id_token": {
++          "name": "id_token",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false,
++          "autoincrement": false
++        },
++        "access_token_expires_at": {
++          "name": "access_token_expires_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": false,
++          "autoincrement": false
++        },
++        "refresh_token_expires_at": {
++          "name": "refresh_token_expires_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": false,
++          "autoincrement": false
++        },
++        "scope": {
++          "name": "scope",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false,
++          "autoincrement": false
++        },
++        "password": {
++          "name": "password",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false,
++          "autoincrement": false
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "updated_at": {
++          "name": "updated_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        }
++      },
++      "indexes": {
++        "account_user_id_idx": {
++          "name": "account_user_id_idx",
++          "columns": [
++            "user_id"
++          ],
++          "isUnique": false
++        }
++      },
++      "foreignKeys": {
++        "account_user_id_user_id_fk": {
++          "name": "account_user_id_user_id_fk",
++          "tableFrom": "account",
++          "tableTo": "user",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "checkConstraints": {}
++    },
++    "rate_limit": {
++      "name": "rate_limit",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "text",
++          "primaryKey": true,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "key": {
++          "name": "key",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "count": {
++          "name": "count",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "last_request": {
++          "name": "last_request",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        }
++      },
++      "indexes": {
++        "rate_limit_key_unique": {
++          "name": "rate_limit_key_unique",
++          "columns": [
++            "key"
++          ],
++          "isUnique": true
++        }
++      },
++      "foreignKeys": {},
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "checkConstraints": {}
++    },
++    "session": {
++      "name": "session",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "text",
++          "primaryKey": true,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "expires_at": {
++          "name": "expires_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "token": {
++          "name": "token",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "updated_at": {
++          "name": "updated_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "ip_address": {
++          "name": "ip_address",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false,
++          "autoincrement": false
++        },
++        "user_agent": {
++          "name": "user_agent",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false,
++          "autoincrement": false
++        },
++        "user_id": {
++          "name": "user_id",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        }
++      },
++      "indexes": {
++        "session_token_unique": {
++          "name": "session_token_unique",
++          "columns": [
++            "token"
++          ],
++          "isUnique": true
++        },
++        "session_user_id_idx": {
++          "name": "session_user_id_idx",
++          "columns": [
++            "user_id"
++          ],
++          "isUnique": false
++        }
++      },
++      "foreignKeys": {
++        "session_user_id_user_id_fk": {
++          "name": "session_user_id_user_id_fk",
++          "tableFrom": "session",
++          "tableTo": "user",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "checkConstraints": {}
++    },
++    "user": {
++      "name": "user",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "text",
++          "primaryKey": true,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "name": {
++          "name": "name",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "email": {
++          "name": "email",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "email_verified": {
++          "name": "email_verified",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": false
++        },
++        "image": {
++          "name": "image",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false,
++          "autoincrement": false
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "updated_at": {
++          "name": "updated_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        }
++      },
++      "indexes": {
++        "user_email_unique": {
++          "name": "user_email_unique",
++          "columns": [
++            "email"
++          ],
++          "isUnique": true
++        }
++      },
++      "foreignKeys": {},
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "checkConstraints": {}
++    },
++    "verification": {
++      "name": "verification",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "text",
++          "primaryKey": true,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "identifier": {
++          "name": "identifier",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "value": {
++          "name": "value",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "expires_at": {
++          "name": "expires_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": false,
++          "autoincrement": false
++        },
++        "updated_at": {
++          "name": "updated_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": false,
++          "autoincrement": false
++        }
++      },
++      "indexes": {
++        "verification_identifier_idx": {
++          "name": "verification_identifier_idx",
++          "columns": [
++            "identifier"
++          ],
++          "isUnique": false
++        }
++      },
++      "foreignKeys": {},
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "checkConstraints": {}
++    }
++  },
++  "views": {},
++  "enums": {},
++  "_meta": {
++    "schemas": {},
++    "tables": {},
++    "columns": {}
++  },
++  "internal": {
++    "indexes": {}
++  }
++}
+\ No newline at end of file
+diff --git a/migrations/meta/_journal.json b/migrations/meta/_journal.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..ec1fb68a45369d3269ad617d9aea9902a7f92c14
+--- /dev/null
++++ b/migrations/meta/_journal.json
+@@ -0,0 +1,13 @@
++{
++  "version": "7",
++  "dialect": "sqlite",
++  "entries": [
++    {
++      "idx": 0,
++      "version": "6",
++      "when": 1796847292328,
++      "tag": "0000_user-accounts",
++      "breakpoints": true
++    }
++  ]
++}
+\ No newline at end of file
+diff --git a/package.json b/package.json
+index e2ab73a03da0d76aefd5c53e03c687ca417c917f..f3369cefdf280e937dbb612c93852b4fada220f4 100644
+--- a/package.json
++++ b/package.json
+@@ -14,7 +14,11 @@
+     "set-pr-demo-path": "bash scripts/set-pr-demo-path.sh",
+     "prune-assets-cache": "tsx scripts/prune-assets-cache.ts",
+     "generate-pwa-assets": "pwa-assets-generator",
+-    "worktree": "bash scripts/worktree.sh"
++    "worktree": "bash scripts/worktree.sh",
++    "db:generate": "drizzle-kit generate",
++    "db:migrate:local": "wrangler d1 migrations apply DB --local",
++    "db:migrate:preview": "wrangler d1 migrations apply DB --remote --config wrangler.preview-db.jsonc",
++    "db:migrate:prod": "wrangler d1 migrations apply DB --remote"
+   },
+   "dependencies": {
+     "@astrojs/cloudflare": "^14.4.10",
+@@ -26,10 +30,13 @@
+     "@varlock/astro-integration": "^1.4.6",
+     "@varlock/cloudflare-integration": "^1.6.4",
+     "astro": "^7.4.14",
++    "better-auth": "^1.7.30",
+     "bezier-easing": "^2.1.0",
+     "colorjs.io": "^0.5.2",
++    "drizzle-orm": "^0.45.4",
+     "immutable": "^5.1.4",
+     "modern-normalize": "^3.0.1",
++    "resend": "^6.43.0",
+     "sass": "^1.63.6",
+     "satori": "^0.12.1",
+     "satori-html": "^0.3.2",
+@@ -40,9 +47,11 @@
+   },
+   "devDependencies": {
+     "@astrojs/check": "^0.9.12",
++    "@cloudflare/workers-types": "^5.20261207.1",
+     "@types/bun": "^1.4.5",
+     "@vite-pwa/assets-generator": "^2.0.0",
+     "@vitest/coverage-v8": "^4.1.11",
++    "drizzle-kit": "^0.31.11",
+     "esbuild": "^0.28.2",
+     "fontaine": "^1.1.0",
+     "jsdom": "^30.0.1",
+diff --git a/scripts/init.ts b/scripts/init.ts
+index b383fb176e92c196d60d31641e4c11949c5186a1..50f008205d96064e73faa284ac7a13ca3fbb2e7d 100644
+--- a/scripts/init.ts
++++ b/scripts/init.ts
+@@ -5,6 +5,8 @@ import {
+   openCommand,
+   replaceThemeColor,
+   setSiteUrl,
++  setWorkersDevHost,
++  workersDevHost,
+   workersDevUrl,
+   TEMPLATE_REPO_URL,
+ } from "./initSteps";
+@@ -89,18 +91,21 @@ async function main() {
+     }
+   }
+ 
+-  // Update the display name
++  // Update the display name, and the workers.dev host that sign-in links may point at
+   try {
+     const sitePath = "./src/site.ts";
+     const siteContent = readFileSync(sitePath, "utf-8");
+     writeFileSync(
+       sitePath,
+-      siteContent
+-        .replace(/SITE_NAME = ".*";/, `SITE_NAME = ${JSON.stringify(siteName)};`)
+-        .replace(/SITE_DESCRIPTION = ".*";/, `SITE_DESCRIPTION = ${JSON.stringify(siteDescription)};`),
++      setWorkersDevHost(
++        siteContent
++          .replace(/SITE_NAME = ".*";/, `SITE_NAME = ${JSON.stringify(siteName)};`)
++          .replace(/SITE_DESCRIPTION = ".*";/, `SITE_DESCRIPTION = ${JSON.stringify(siteDescription)};`),
++        workersDevHost(newProjectName, cfSubdomain),
++      ),
+     );
+   } catch (e) {
+-    console.warn(`Could not update the site name and description in src/site.ts, skipping...`);
++    console.warn(`Could not update the site name, description and workers.dev host in src/site.ts, skipping...`);
+   }
+ 
+   // Update theme color
+diff --git a/scripts/initSteps.test.ts b/scripts/initSteps.test.ts
+index 4b0b928fc24ff9f208142573d193f3153e3d0915..cfe10dee5e67827656728404703a267a1a6750aa 100644
+--- a/scripts/initSteps.test.ts
++++ b/scripts/initSteps.test.ts
+@@ -17,6 +17,8 @@ import {
+   TEMPLATE_REPO_URL,
+   TEMPLATE_THEME_COLOR,
+   workersDevUrl,
++  workersDevHost,
++  setWorkersDevHost,
+ } from "./initSteps";
+ 
+ describe("stripTemplateOnly", () => {
+@@ -147,6 +149,30 @@ describe("workersDevUrl", () => {
+   });
+ });
+ 
++describe("workersDevHost", () => {
++  it("builds the workers.dev host from the project name and the account's subdomain", () => {
++    expect(workersDevHost("my-site", "me")).toBe("my-site.me.workers.dev");
++  });
++});
++
++describe("setWorkersDevHost", () => {
++  it("replaces the host and nothing else", () => {
++    const site = 'export const SITE_NAME = "Astroflare";\nexport const WORKERS_DEV_HOST = "astroflare.tmercer.workers.dev";\n';
++    expect(setWorkersDevHost(site, "my-site.me.workers.dev")).toBe(
++      'export const SITE_NAME = "Astroflare";\nexport const WORKERS_DEV_HOST = "my-site.me.workers.dev";\n',
++    );
++  });
++
++  it("sets the template's own src/site.ts", () => {
++    const site = readFileSync(new URL("../src/site.ts", import.meta.url), "utf-8");
++    expect(setWorkersDevHost(site, "my-site.me.workers.dev")).toContain('WORKERS_DEV_HOST = "my-site.me.workers.dev";');
++  });
++
++  it("throws when the file doesn't declare it", () => {
++    expect(() => setWorkersDevHost("export const SITE_NAME = 'x';\n", "a.b.workers.dev")).toThrow();
++  });
++});
++
+ describe("setSiteUrl", () => {
+   it("replaces the site URL and nothing else", () => {
+     const config = "export default defineConfig({\n  site: 'https://astroflare.tylermercer.net',\n  env: {},\n});\n";
+diff --git a/scripts/initSteps.ts b/scripts/initSteps.ts
+index 34ae426a809f64dc20565d8fc211d43e89902dff..84661a2e53e1d042057e28a2c3229657af13ae0b 100644
+--- a/scripts/initSteps.ts
++++ b/scripts/initSteps.ts
+@@ -128,9 +128,24 @@ export function removeRepoGuard(workflow: string): string {
+   );
+ }
+ 
++/** A Worker's workers.dev host: `<project>.<subdomain>.workers.dev`. */
++export function workersDevHost(projectName: string, subdomain: string): string {
++  return `${projectName}.${subdomain}.workers.dev`;
++}
++
+ /** A new site's address before it has a custom domain: `https://<project>.<subdomain>.workers.dev`. */
+ export function workersDevUrl(projectName: string, subdomain: string): string {
+-  return `https://${projectName}.${subdomain}.workers.dev`;
++  return `https://${workersDevHost(projectName, subdomain)}`;
++}
++
++/**
++ * Sets `WORKERS_DEV_HOST` in src/site.ts, which sign-in links are allowed to point at (with the
++ * site's PR previews beside it). Throws if the file doesn't declare it.
++ */
++export function setWorkersDevHost(siteTs: string, host: string): string {
++  const pattern = /^export const WORKERS_DEV_HOST = ".*";$/m;
++  if (!pattern.test(siteTs)) throw new Error("Found no WORKERS_DEV_HOST in src/site.ts.");
++  return siteTs.replace(pattern, () => `export const WORKERS_DEV_HOST = ${JSON.stringify(host)};`);
+ }
+ 
+ /**
+diff --git a/src/auth/auth.ts b/src/auth/auth.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..703cf75519e5473548883c94503aa645547c5689
+--- /dev/null
++++ b/src/auth/auth.ts
+@@ -0,0 +1,92 @@
++/**
++ * User accounts, with Better Auth (https://better-auth.com): people sign in with a magic link sent
++ * to their email address, and the first sign-in makes their account. Server code only. Browser
++ * code uses `authClient.ts`, and pages read the visitor's session with `getSession.ts`.
++ *
++ * Better Auth's routes are served at /api/auth/* (src/pages/api/auth/[...all].ts). Its data
++ * lives in D1 (src/db/), so a Worker builds one instance per request with that request's binding.
++ */
++import { betterAuth } from 'better-auth';
++import { drizzleAdapter } from 'better-auth/adapters/drizzle';
++import { magicLink } from 'better-auth/plugins';
++import type { D1Database } from '@cloudflare/workers-types';
++import { ENV } from 'varlock/env';
++import { getDb } from '../db/db';
++import { schema } from '../db/schema';
++import { SITE_NAME, WORKERS_DEV_HOST } from '../site';
++import { isLocalDev } from '@utils/env';
++import authAllowedHosts from '@utils/authAllowedHosts';
++import magicLinkEmail from '@utils/magicLinkEmail';
++import { sendEmail } from '@utils/sendEmail';
++
++/** The route that emails a magic link, which is rate limited. */
++const MAGIC_LINK_PATH = '/sign-in/magic-link';
++
++/** How long a magic link works. */
++const MAGIC_LINK_MINUTES = 10;
++
++export function createAuth(d1: D1Database) {
++  if (!ENV.BETTER_AUTH_SECRET) {
++    throw new Error('BETTER_AUTH_SECRET is not set (see AGENTS.md\'s "User Accounts" section).');
++  }
++
++  return betterAuth({
++    appName: SITE_NAME,
++    secret: ENV.BETTER_AUTH_SECRET,
++    // Links are built from the address each request came to, as long as it's one of the site's
++    // own, so a magic link asked for on a pull request's preview opens that preview.
++    baseURL: {
++      allowedHosts: authAllowedHosts({
++        siteUrl: import.meta.env.SITE,
++        workersDevHost: WORKERS_DEV_HOST,
++        includeLocal: isLocalDev,
++      }),
++    },
++    basePath: '/api/auth',
++    database: drizzleAdapter(getDb(d1), { provider: 'sqlite', schema }),
++    // Anyone can ask for a magic link to any address, so limit how often each IP address can, to
++    // protect inboxes and the sending domain's reputation. The counters live in D1, since Worker
++    // isolates don't share memory. The dev server doesn't limit, so sign-in can be tested freely.
++    rateLimit: {
++      enabled: !isLocalDev,
++      storage: 'database',
++      customRules: {
++        [MAGIC_LINK_PATH]: { window: 10 * 60, max: 5 },
++        // Pages check the session on every request: don't spend a D1 write on each.
++        '/get-session': false,
++      },
++    },
++    advanced: {
++      // Cloudflare gives the visitor's address in this header.
++      ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] },
++    },
++    user: {
++      // Settings on the account page (src/pages/account/index.astro).
++      deleteUser: { enabled: true },
++    },
++    plugins: [
++      magicLink({
++        expiresIn: MAGIC_LINK_MINUTES * 60,
++        sendMagicLink: async ({ email, url }) => {
++          if (!ENV.AUTH_EMAIL_FROM && !isLocalDev) {
++            throw new Error('AUTH_EMAIL_FROM is not set (see AGENTS.md\'s "User Accounts" section).');
++          }
++          const result = await sendEmail(ENV.RESEND_API_KEY, {
++            from: ENV.AUTH_EMAIL_FROM ?? `${SITE_NAME} <accounts@example.com>`,
++            to: email,
++            ...magicLinkEmail({ siteName: SITE_NAME, url, expiresInMinutes: MAGIC_LINK_MINUTES }),
++          });
++          if (!result.ok) {
++            console.error('Could not send a magic link:', result.error);
++            throw new Error('Could not send the sign-in email');
++          }
++        },
++      }),
++    ],
++  });
++}
++
++export type Auth = ReturnType<typeof createAuth>;
++
++/** A signed-in visitor's session and user, as `getSession.ts` returns them. */
++export type Session = Auth['$Infer']['Session'];
+diff --git a/src/auth/authClient.ts b/src/auth/authClient.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..89862008ea55e3d6e8545dea4cbe729c7a462e59
+--- /dev/null
++++ b/src/auth/authClient.ts
+@@ -0,0 +1,11 @@
++/**
++ * Better Auth's client, for browser code: it calls the routes at /api/auth/* on the page's own
++ * origin. Import it in a page's `<script>`, never in server code, which uses `auth.ts`.
++ */
++import { createAuthClient } from 'better-auth/client';
++import { magicLinkClient } from 'better-auth/client/plugins';
++
++export const authClient = createAuthClient({
++  basePath: '/api/auth',
++  plugins: [magicLinkClient()],
++});
+diff --git a/src/auth/getSession.ts b/src/auth/getSession.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..a3795a792709f2a6282afecb45448c170714a3bd
+--- /dev/null
++++ b/src/auth/getSession.ts
+@@ -0,0 +1,16 @@
++import { isFeatureEnabled } from '../featureFlags';
++import { getD1 } from '../db/db';
++import { createAuth, type Session } from './auth';
++
++/**
++ * The signed-in visitor's session and user, from the request's cookie, or undefined if they're
++ * signed out (or accounts are off). For server-rendered pages and endpoints only: prerendered pages
++ * are built once for everyone, so they can't know who's reading.
++ */
++export async function getSession(headers: Headers): Promise<Session | undefined> {
++  if (!isFeatureEnabled('user-accounts')) return undefined;
++  const d1 = getD1();
++  if (!d1) return undefined;
++  const session = await createAuth(d1).api.getSession({ headers });
++  return session ?? undefined;
++}
+diff --git a/src/db/db.ts b/src/db/db.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..f0c4d8042075819f5a5e147769152684e56bdf96
+--- /dev/null
++++ b/src/db/db.ts
+@@ -0,0 +1,26 @@
++/**
++ * The site's D1 database, for server code only: it reads the binding from `cloudflare:workers`,
++ * which prerendered pages (built in Node) don't have.
++ */
++import { env } from 'cloudflare:workers';
++import type { D1Database } from '@cloudflare/workers-types';
++import { drizzle } from 'drizzle-orm/d1';
++import { schema } from './schema';
++
++/**
++ * The D1 database bound as `DB` in wrangler.jsonc, or undefined while there's no such binding. The
++ * template ships without one, since only sites that use accounts need a database (see AGENTS.md's
++ * "User Accounts" section). The Workers runtime types aren't loaded (`wrangler types
++ * --include-runtime=false`), so the binding is typed with `@cloudflare/workers-types`.
++ */
++export function getD1(): D1Database | undefined {
++  const bindings: Env & { DB?: D1Database } = env;
++  return bindings.DB;
++}
++
++/** Drizzle over the D1 database, with the tables in `schema.ts`. */
++export function getDb(d1: D1Database) {
++  return drizzle(d1, { schema });
++}
++
++export type Db = ReturnType<typeof getDb>;
+diff --git a/src/db/schema.ts b/src/db/schema.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b0d33557d54810b31d45937b5062543e877343dc
+--- /dev/null
++++ b/src/db/schema.ts
+@@ -0,0 +1,75 @@
++/**
++ * The D1 database's tables, for Drizzle. `pnpm db:generate` writes a migration in `migrations/`
++ * from changes to this file, and wrangler applies them (see AGENTS.md's "User Accounts" section).
++ *
++ * The tables below are Better Auth's (src/auth/auth.ts), with the columns it expects. Add the
++ * site's own tables after them, and to `schema` at the end.
++ */
++import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core';
++
++export const user = sqliteTable('user', {
++  id: text('id').primaryKey(),
++  name: text('name').notNull(),
++  email: text('email').notNull().unique(),
++  emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
++  image: text('image'),
++  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
++  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
++});
++
++export const session = sqliteTable('session', {
++  id: text('id').primaryKey(),
++  expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
++  token: text('token').notNull().unique(),
++  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
++  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
++  ipAddress: text('ip_address'),
++  userAgent: text('user_agent'),
++  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
++}, (t) => [index('session_user_id_idx').on(t.userId)]);
++
++/** How each user signs in. Magic links don't use it, but social sign-in and passwords would. */
++export const account = sqliteTable('account', {
++  id: text('id').primaryKey(),
++  accountId: text('account_id').notNull(),
++  providerId: text('provider_id').notNull(),
++  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
++  accessToken: text('access_token'),
++  refreshToken: text('refresh_token'),
++  idToken: text('id_token'),
++  accessTokenExpiresAt: integer('access_token_expires_at', { mode: 'timestamp' }),
++  refreshTokenExpiresAt: integer('refresh_token_expires_at', { mode: 'timestamp' }),
++  scope: text('scope'),
++  password: text('password'),
++  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
++  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
++}, (t) => [index('account_user_id_idx').on(t.userId)]);
++
++/** Magic-link tokens, until they're used or expire. */
++export const verification = sqliteTable('verification', {
++  id: text('id').primaryKey(),
++  identifier: text('identifier').notNull(),
++  value: text('value').notNull(),
++  expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
++  createdAt: integer('created_at', { mode: 'timestamp' }),
++  updatedAt: integer('updated_at', { mode: 'timestamp' }),
++}, (t) => [index('verification_identifier_idx').on(t.identifier)]);
++
++/**
++ * Better Auth's rate-limit counters (`rateLimit.storage: 'database'`). They live in D1 because
++ * Worker isolates don't share memory.
++ */
++export const rateLimit = sqliteTable('rate_limit', {
++  id: text('id').primaryKey(),
++  key: text('key').notNull().unique(),
++  count: integer('count').notNull(),
++  lastRequest: integer('last_request').notNull(),
++});
++
++export const schema = {
++  user,
++  session,
++  account,
++  verification,
++  rateLimit,
++};
+diff --git a/src/featureFlagLevels.ts b/src/featureFlagLevels.ts
+index c119a13f75af4b7c5f99eae62516158fe78af14e..9d6f2fb6e4d5a228dbe4e0b747e1410d3c00fb80 100644
+--- a/src/featureFlagLevels.ts
++++ b/src/featureFlagLevels.ts
+@@ -10,6 +10,10 @@
+  */
+ export type FeatureLevel = 'off' | 'staging' | 'production';
+ 
+-export const FLAGS = {} as const satisfies Record<string, FeatureLevel>;
++export const FLAGS = {
++  // Sign-in and account pages (src/auth/, src/pages/account/). Raise it only after the steps in
++  // AGENTS.md's "User Accounts" section: the site needs a D1 database and secrets first.
++  'user-accounts': 'off',
++} as const satisfies Record<string, FeatureLevel>;
+ 
+ export type FeatureFlag = keyof typeof FLAGS;
+diff --git a/src/layouts/Base.astro b/src/layouts/Base.astro
+index 7660f16fb8a299113a72dfb0e34b5ed6513650b2..f78a0345082e3f0dcd324b7d486db03a2393ba45 100644
+--- a/src/layouts/Base.astro
++++ b/src/layouts/Base.astro
+@@ -1,6 +1,7 @@
+ ---
+ import ThemeToggle from "@components/ThemeToggle.astro";
+ import formatPageTitle from "@utils/formatPageTitle";
++import { isFeatureEnabled } from "../featureFlags";
+ import { getWebSiteSchema, toJsonLd } from "@utils/schema";
+ import { isLocalDev } from "@utils/env";
+ import { OG_IMAGE_DIMENSIONS, ogImagePath } from "@utils/ogImagePath";
+@@ -119,6 +120,7 @@ const schemas = isHomePage && Astro.site
+ 					{SITE_NAME}
+ 				</a>
+ 				<div class="l-cluster site-header-actions">
++					{isFeatureEnabled('user-accounts') && <a href="/account/" class="site-nav-link">Account</a>}
+ 					<ThemeToggle />
+ 				</div>
+ 			</div>
+diff --git a/src/pages/account/index.astro b/src/pages/account/index.astro
+new file mode 100644
+index 0000000000000000000000000000000000000000..bf77d780b905b91f5dfcbda1d8f3df9b73ab6103
+--- /dev/null
++++ b/src/pages/account/index.astro
+@@ -0,0 +1,141 @@
++---
++import Layout from '@layouts/Base.astro';
++import { isFeatureEnabled } from '../../featureFlags';
++import { getSession } from '../../auth/getSession';
++
++// Server-rendered: it shows the signed-in visitor's own details.
++export const prerender = false;
++
++if (!isFeatureEnabled('user-accounts')) {
++	// An empty 404 gets the site's 404 page.
++	return new Response(null, { status: 404 });
++}
++const session = await getSession(Astro.request.headers);
++if (!session) {
++	return Astro.redirect('/account/sign-in/');
++}
++const { user } = session;
++Astro.response.headers.set('Cache-Control', 'private, no-store');
++---
++
++<Layout title="Your account" noindex>
++	<main class="u-guttered l-stack l-space-xl account">
++		<div class="l-stack l-space-xs">
++			<h1>Your account</h1>
++			<p class="u-muted">
++				Signed in as <strong class="u-break-words">{user.email}</strong>
++			</p>
++		</div>
++
++		<form id="name-form" class="l-stack l-space-s">
++			<div class="l-stack l-space-3xs">
++				<label for="name">Name</label>
++				<input
++					type="text"
++					id="name"
++					name="name"
++					autocomplete="name"
++					maxlength="100"
++					value={user.name}
++				/>
++			</div>
++			<div class="l-cluster">
++				<button type="submit">Save name</button>
++			</div>
++			<p id="name-status" class="u-step--1" role="status"></p>
++		</form>
++
++		<div class="l-cluster">
++			<button type="button" id="sign-out" data-variant="secondary">Sign out</button>
++		</div>
++
++		<details class="delete l-stack l-space-s">
++			<summary>Delete your account</summary>
++			<p>
++				This deletes your account and signs you out everywhere. It can't be undone, though you can
++				make a new account with the same email address later.
++			</p>
++			<div class="l-cluster">
++				<button type="button" id="delete-account" class="danger">Delete my account</button>
++			</div>
++			<p id="delete-status" class="u-step--1" role="status"></p>
++		</details>
++	</main>
++</Layout>
++
++<script>
++	import { authClient } from '../../auth/authClient';
++
++	const nameForm = document.getElementById('name-form') as HTMLFormElement;
++	const nameInput = nameForm.elements.namedItem('name') as HTMLInputElement;
++	const nameButton = nameForm.querySelector('button[type=submit]') as HTMLButtonElement;
++	const nameStatus = document.getElementById('name-status') as HTMLElement;
++
++	nameForm.addEventListener('submit', async (event) => {
++		event.preventDefault();
++		nameButton.disabled = true;
++		nameStatus.textContent = 'Saving…';
++		const { error } = await authClient.updateUser({ name: nameInput.value.trim() });
++		nameButton.disabled = false;
++		nameStatus.textContent = error ? 'We couldn\'t save your name. Try again in a moment.' : 'Saved.';
++	});
++
++	const signOut = document.getElementById('sign-out') as HTMLButtonElement;
++	signOut.addEventListener('click', async () => {
++		signOut.disabled = true;
++		await authClient.signOut();
++		window.location.assign('/');
++	});
++
++	const deleteButton = document.getElementById('delete-account') as HTMLButtonElement;
++	const deleteStatus = document.getElementById('delete-status') as HTMLElement;
++	deleteButton.addEventListener('click', async () => {
++		deleteButton.disabled = true;
++		deleteStatus.textContent = 'Deleting…';
++		const { error } = await authClient.deleteUser();
++		if (!error) {
++			window.location.assign('/');
++			return;
++		}
++		deleteButton.disabled = false;
++		// Better Auth only deletes accounts from a recent sign-in (within a day).
++		if (error.code === 'SESSION_EXPIRED') {
++			deleteStatus.innerHTML = 'To delete your account, <a href="#" id="sign-in-again">sign in again</a> first.';
++			document.getElementById('sign-in-again')?.addEventListener('click', async (event) => {
++				event.preventDefault();
++				await authClient.signOut();
++				window.location.assign('/account/sign-in/');
++			});
++		} else {
++			deleteStatus.textContent = 'We couldn\'t delete your account. Try again in a moment.';
++		}
++	});
++</script>
++
++<style lang="scss">
++	.account {
++		padding-block: var(--space-2xl);
++		max-inline-size: 36rem;
++	}
++
++	[role=status]:empty {
++		display: none;
++	}
++
++	.delete {
++		padding-block-start: var(--space-m);
++		border-block-start: 1px solid var(--gray-a6);
++
++		summary {
++			cursor: pointer;
++			font-weight: 600;
++			color: var(--danger);
++		}
++	}
++
++	.danger {
++		--button-color: var(--danger);
++		--button-color-hov: var(--danger-alt);
++		--button-text-color: #fff;
++	}
++</style>
+diff --git a/src/pages/account/sign-in.astro b/src/pages/account/sign-in.astro
+new file mode 100644
+index 0000000000000000000000000000000000000000..9787e92864186c47b573d897b6ed9d2bd3a42abe
+--- /dev/null
++++ b/src/pages/account/sign-in.astro
+@@ -0,0 +1,149 @@
++---
++import Layout from '@layouts/Base.astro';
++import { isFeatureEnabled } from '../../featureFlags';
++import { getSession } from '../../auth/getSession';
++
++// Server-rendered, so a visitor who's already signed in goes straight to their account.
++export const prerender = false;
++
++if (!isFeatureEnabled('user-accounts')) {
++	// An empty 404 gets the site's 404 page.
++	return new Response(null, { status: 404 });
++}
++if (await getSession(Astro.request.headers)) {
++	return Astro.redirect('/account/');
++}
++
++// Better Auth sends people back here with `?error=` when a magic link has expired or been used.
++const linkFailed = Astro.url.searchParams.has('error');
++Astro.response.headers.set('Cache-Control', 'private, no-store');
++---
++
++<Layout title="Sign in" noindex>
++	<main class="u-guttered l-stack l-space-l account">
++		<div class="l-stack l-space-xs">
++			<h1>Sign in</h1>
++			<p class="u-muted">
++				Enter your email address and we'll send you a link to sign in. If you don't have an account
++				yet, the link makes one.
++			</p>
++		</div>
++
++		{linkFailed && (
++			<p class="u-card u-danger" role="alert">
++				That sign-in link has expired or has already been used. Ask for a new one below.
++			</p>
++		)}
++
++		<form id="sign-in-form" class="l-stack l-space-s">
++			<div class="l-stack l-space-3xs">
++				<label for="email">Email address</label>
++				<input
++					type="email"
++					id="email"
++					name="email"
++					autocomplete="username"
++					spellcheck="false"
++					enterkeyhint="send"
++					required
++					data-error="email-error"
++				/>
++				<p id="email-error" class="field-error u-danger u-step--1">
++					Enter an email address in the format you@example.com.
++				</p>
++			</div>
++			<div class="l-cluster">
++				<button type="submit">Email me a sign-in link</button>
++			</div>
++			<p id="sign-in-status" class="u-step--1" role="status"></p>
++		</form>
++
++		<div id="sign-in-sent" class="u-card l-stack l-space-xs" hidden tabindex="-1">
++			<h2 class="u-step-1">Check your email</h2>
++			<p>
++				We sent a sign-in link to <strong id="sent-to" class="u-break-words"></strong>. It works once,
++				for the next 10 minutes. Open it in this browser to sign in.
++			</p>
++			<p class="u-step--1 u-muted">
++				No email? Check your spam folder, or <a href="/account/sign-in/">try again</a>.
++			</p>
++		</div>
++
++		<noscript>
++			<p class="u-card">Signing in needs JavaScript. Turn it on and reload the page.</p>
++		</noscript>
++	</main>
++</Layout>
++
++<script>
++	import { authClient } from '../../auth/authClient';
++
++	const form = document.getElementById('sign-in-form') as HTMLFormElement;
++	const email = form.elements.namedItem('email') as HTMLInputElement;
++	const button = form.querySelector('button[type=submit]') as HTMLButtonElement;
++	const status = document.getElementById('sign-in-status') as HTMLElement;
++	const sent = document.getElementById('sign-in-sent') as HTMLElement;
++	const sentTo = document.getElementById('sent-to') as HTMLElement;
++
++	// Point the field at its error message only while the message shows (once the reader has left
++	// the field invalid, or tried to submit it), so screen readers don't read a hidden error.
++	function syncError() {
++		const invalid = email.matches(':user-invalid');
++		email.setAttribute('aria-invalid', String(invalid));
++		if (invalid) email.setAttribute('aria-describedby', 'email-error');
++		else email.removeAttribute('aria-describedby');
++	}
++	email.addEventListener('blur', syncError);
++	email.addEventListener('input', syncError);
++	// A submit the browser blocks fires 'invalid' on the field, and counts as interaction.
++	email.addEventListener('invalid', () => queueMicrotask(syncError));
++	syncError();
++
++	form.addEventListener('submit', async (event) => {
++		event.preventDefault();
++		button.disabled = true;
++		status.textContent = 'Sending…';
++		const { error } = await authClient.signIn.magicLink({
++			email: email.value.trim(),
++			callbackURL: '/account/',
++			errorCallbackURL: '/account/sign-in/',
++		});
++		button.disabled = false;
++
++		if (error) {
++			status.textContent = error.status === 429
++				? 'Too many sign-in emails were asked for from here. Wait a few minutes, then try again.'
++				: 'We couldn\'t send the email. Try again in a moment.';
++			return;
++		}
++		status.textContent = '';
++		sentTo.textContent = email.value.trim();
++		form.hidden = true;
++		sent.hidden = false;
++		sent.focus();
++	});
++</script>
++
++<style lang="scss">
++	.account {
++		padding-block: var(--space-2xl);
++		max-inline-size: 36rem;
++	}
++
++	// Shown once the reader has left the field invalid, or tried to submit it.
++	.field-error {
++		display: none;
++	}
++
++	input:user-invalid + .field-error {
++		display: block;
++	}
++
++	[role=status]:empty {
++		display: none;
++	}
++
++	#sign-in-sent:focus {
++		outline: none;
++	}
++</style>
+diff --git a/src/pages/api/auth/[...all].ts b/src/pages/api/auth/[...all].ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..29b04194c794a889f5c3f62d2386626316c59804
+--- /dev/null
++++ b/src/pages/api/auth/[...all].ts
+@@ -0,0 +1,19 @@
++import type { APIRoute } from 'astro';
++import { isFeatureEnabled } from '../../../featureFlags';
++import { getD1 } from '../../../db/db';
++import { createAuth } from '../../../auth/auth';
++
++// Better Auth's routes (src/auth/auth.ts): sign-in, sign-out, the session, and account changes.
++export const prerender = false;
++
++export const ALL: APIRoute = async ({ request }) => {
++  if (!isFeatureEnabled('user-accounts')) {
++    return new Response(null, { status: 404 });
++  }
++  const d1 = getD1();
++  if (!d1) {
++    console.error('User accounts need a D1 database bound as DB in wrangler.jsonc (see AGENTS.md).');
++    return new Response('Accounts are unavailable', { status: 503 });
++  }
++  return createAuth(d1).handler(request);
++};
+diff --git a/src/site.ts b/src/site.ts
+index 8cdee71ded9a392c59c8b57cde180c67ea40071e..f76c5ef46f746ee46d83789a9525f48de8aa3a32 100644
+--- a/src/site.ts
++++ b/src/site.ts
+@@ -10,3 +10,11 @@ export const SITE_DESCRIPTION = "An opinionated starter for Astro sites on Cloud
+  * square in `public/favicon.svg`; `scripts/init.ts` sets all three.
+  */
+ export const THEME_COLOR = "#CC5500";
++
++/**
++ * The Worker's workers.dev address: `<worker name>.<account subdomain>.workers.dev`. Pull requests'
++ * previews are served beside it, at `<preview>-<worker name>.<account subdomain>.workers.dev`.
++ * Sign-in emails link only to the site's own addresses (src/utils/authAllowedHosts.ts), and these
++ * are among them. `scripts/init.ts` sets it.
++ */
++export const WORKERS_DEV_HOST = "astroflare.tmercer.workers.dev";
+diff --git a/src/styles/base.scss b/src/styles/base.scss
+index c859b606086c5d6c5c0b1e3420cc212048676795..7012a623bd8f913c4fa0acb2eb56e8665f7fabb4 100644
+--- a/src/styles/base.scss
++++ b/src/styles/base.scss
+@@ -166,6 +166,31 @@
+         border-radius: 0;
+     }
+ 
++    // Text fields: square, with a hairline border that turns the accent color on focus and the
++    // danger color once the reader has left a field invalid (:user-invalid, not :invalid, so an
++    // empty required field isn't flagged before it's touched).
++    :where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=submit], [type=button])),
++    select,
++    textarea {
++        padding: var(--space-2xs) var(--space-xs);
++        border: 1px solid var(--gray-a7);
++        background-color: var(--gray-1);
++        color: var(--gray-12);
++
++        &:focus-visible {
++            outline: 2px solid var(--primary-9);
++            outline-offset: -1px;
++        }
++
++        &:user-invalid {
++            border-color: var(--danger);
++        }
++    }
++
++    label {
++        font-weight: 600;
++    }
++
+     // Pages print cleanly: no backgrounds or controls, dark text, and headings kept with what
+     // follows them.
+     @media print {
+diff --git a/src/styles/utilities.scss b/src/styles/utilities.scss
+index 11d4649267c4ea018c6135cc297937eb57143045..7e1a363178230f1294c3d7d1f523506658486467 100644
+--- a/src/styles/utilities.scss
++++ b/src/styles/utilities.scss
+@@ -1,4 +1,10 @@
+ @layer utilities {
++    // Keeps the `hidden` attribute working on elements with a layout class, whose `display`
++    // would otherwise win over the browser's own `[hidden]` rule.
++    [hidden]:not([hidden='until-found']) {
++        display: none;
++    }
++
+     .u-guttered {
+         padding: var(--space-m);
+         margin-inline: auto;
+diff --git a/src/utils/authAllowedHosts.test.ts b/src/utils/authAllowedHosts.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..5cc95f850c3778ed9f4b513782db4595096e1c59
+--- /dev/null
++++ b/src/utils/authAllowedHosts.test.ts
+@@ -0,0 +1,46 @@
++import { describe, expect, it } from 'vitest';
++import authAllowedHosts from './authAllowedHosts';
++
++describe('authAllowedHosts', () => {
++  it('allows the site, its workers.dev address and its previews', () => {
++    expect(authAllowedHosts({
++      siteUrl: 'https://example.com',
++      workersDevHost: 'my-site.me.workers.dev',
++      includeLocal: false,
++    })).toEqual(['example.com', 'my-site.me.workers.dev', '*-my-site.me.workers.dev']);
++  });
++
++  it('adds the dev server addresses when asked', () => {
++    const hosts = authAllowedHosts({
++      siteUrl: 'https://example.com',
++      workersDevHost: 'my-site.me.workers.dev',
++      includeLocal: true,
++    });
++    expect(hosts).toContain('localhost:*');
++    expect(hosts).toContain('*.localhost:*');
++  });
++
++  it('keeps a port in the site address', () => {
++    expect(authAllowedHosts({
++      siteUrl: 'http://example.com:8080/',
++      workersDevHost: 'my-site.me.workers.dev',
++      includeLocal: false,
++    })[0]).toBe('example.com:8080');
++  });
++
++  it('lists a site served at its workers.dev address once', () => {
++    expect(authAllowedHosts({
++      siteUrl: 'https://my-site.me.workers.dev',
++      workersDevHost: 'my-site.me.workers.dev',
++      includeLocal: false,
++    })).toEqual(['my-site.me.workers.dev', '*-my-site.me.workers.dev']);
++  });
++
++  it('works without a site address', () => {
++    expect(authAllowedHosts({
++      siteUrl: undefined,
++      workersDevHost: 'my-site.me.workers.dev',
++      includeLocal: false,
++    })).toEqual(['my-site.me.workers.dev', '*-my-site.me.workers.dev']);
++  });
++});
+diff --git a/src/utils/authAllowedHosts.ts b/src/utils/authAllowedHosts.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..a549482c831c3e439de616da9b3bada6a481c518
+--- /dev/null
++++ b/src/utils/authAllowedHosts.ts
+@@ -0,0 +1,26 @@
++export interface AuthAllowedHostsOptions {
++  /** The site's address (`site` in astro.config.ts), or undefined if it has none. */
++  siteUrl: string | undefined;
++  /** The Worker's workers.dev host, such as `my-site.me.workers.dev`. */
++  workersDevHost: string;
++  /** Whether to allow the dev server's addresses: `localhost` and `<name>.localhost`, any port. */
++  includeLocal: boolean;
++}
++
++/**
++ * The hosts Better Auth may build its links from, such as the magic link in a sign-in email:
++ * production, the workers.dev address and pull requests' previews beside it, and, on the dev
++ * server, localhost. Links point at whichever of these the request came to, so a sign-in started on
++ * a preview finishes there. A request to any other host gets an error rather than a link to it.
++ */
++export default function authAllowedHosts({ siteUrl, workersDevHost, includeLocal }: AuthAllowedHostsOptions): string[] {
++  const hosts = new Set<string>();
++  if (siteUrl) hosts.add(new URL(siteUrl).host);
++  hosts.add(workersDevHost);
++  hosts.add(`*-${workersDevHost}`);
++  if (includeLocal) {
++    hosts.add('localhost:*');
++    hosts.add('*.localhost:*');
++  }
++  return [...hosts];
++}
+diff --git a/src/utils/magicLinkEmail.test.ts b/src/utils/magicLinkEmail.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..2121f9c78f813f83e4bae251308d2d2a3f46369a
+--- /dev/null
++++ b/src/utils/magicLinkEmail.test.ts
+@@ -0,0 +1,33 @@
++import { describe, expect, it } from 'vitest';
++import magicLinkEmail from './magicLinkEmail';
++
++describe('magicLinkEmail', () => {
++  const email = magicLinkEmail({
++    siteName: 'Example',
++    url: 'https://example.com/api/auth/magic-link/verify?token=abc&callbackURL=%2Faccount%2F',
++    expiresInMinutes: 5,
++  });
++
++  it('names the site in the subject', () => {
++    expect(email.subject).toBe('Sign in to Example');
++  });
++
++  it('links to the URL, escaped for HTML', () => {
++    expect(email.html).toContain('href="https://example.com/api/auth/magic-link/verify?token=abc&amp;callbackURL=%2Faccount%2F"');
++  });
++
++  it('gives the bare URL in the plain-text body', () => {
++    expect(email.text).toContain('\nhttps://example.com/api/auth/magic-link/verify?token=abc&callbackURL=%2Faccount%2F\n');
++  });
++
++  it('says how long the link works', () => {
++    expect(email.text).toContain('for 5 minutes');
++    expect(email.html).toContain('for 5 minutes');
++  });
++
++  it('escapes the site name in the HTML body only', () => {
++    const odd = magicLinkEmail({ siteName: 'A <b> & C', url: 'https://example.com/', expiresInMinutes: 5 });
++    expect(odd.html).toContain('A &lt;b&gt; &amp; C');
++    expect(odd.subject).toBe('Sign in to A <b> & C');
++  });
++});
+diff --git a/src/utils/magicLinkEmail.ts b/src/utils/magicLinkEmail.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..983d660d4319208bcc95ea3d18c826237bdf5df3
+--- /dev/null
++++ b/src/utils/magicLinkEmail.ts
+@@ -0,0 +1,40 @@
++/** The text of a sign-in email: its subject, and the same body as HTML and plain text. */
++export interface MagicLinkEmail {
++  subject: string;
++  html: string;
++  text: string;
++}
++
++function escapeHtml(text: string): string {
++  return text
++    .replace(/&/g, '&amp;')
++    .replace(/</g, '&lt;')
++    .replace(/>/g, '&gt;')
++    .replace(/"/g, '&quot;')
++    .replace(/'/g, '&#39;');
++}
++
++/** The email that sends someone their magic link (src/auth/auth.ts). */
++export default function magicLinkEmail({ siteName, url, expiresInMinutes }: {
++  siteName: string;
++  url: string;
++  expiresInMinutes: number;
++}): MagicLinkEmail {
++  const name = escapeHtml(siteName);
++  const href = escapeHtml(url);
++  return {
++    subject: `Sign in to ${siteName}`,
++    html: [
++      `<p>Use this link to sign in to ${name}:</p>`,
++      `<p><a href="${href}">Sign in to ${name}</a></p>`,
++      `<p>It works once, for ${expiresInMinutes} minutes. If you didn't ask to sign in, you can ignore this email.</p>`,
++    ].join('\n'),
++    text: [
++      `Use this link to sign in to ${siteName}:`,
++      '',
++      url,
++      '',
++      `It works once, for ${expiresInMinutes} minutes. If you didn't ask to sign in, you can ignore this email.`,
++    ].join('\n'),
++  };
++}
+diff --git a/src/utils/sendEmail.test.ts b/src/utils/sendEmail.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..3de537fccb966b68b9d2af24489400657a049592
+--- /dev/null
++++ b/src/utils/sendEmail.test.ts
+@@ -0,0 +1,113 @@
++import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
++
++const sendMock = vi.fn();
++vi.mock('resend', () => ({
++  Resend: class {
++    emails = { send: sendMock };
++  },
++}));
++
++import { sendEmail, htmlToTerminalText, formatEmailForTerminal } from './sendEmail';
++
++const message = {
++  from: 'Example <accounts@example.com>',
++  to: ['reader@example.com'],
++  subject: 'Sign in to Example',
++  html: '<p>Click below:</p><p><a href="https://example.com/verify?token=abc&amp;x=1">Sign in</a></p>',
++};
++
++describe('sendEmail', () => {
++  let logSpy: ReturnType<typeof vi.spyOn>;
++
++  beforeEach(() => {
++    sendMock.mockReset();
++    logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
++  });
++
++  afterEach(() => {
++    logSpy.mockRestore();
++  });
++
++  it('logs the email instead of sending it when logOnly is set', async () => {
++    const result = await sendEmail(undefined, message, { logOnly: true });
++
++    expect(result).toEqual({ ok: true });
++    expect(sendMock).not.toHaveBeenCalled();
++    const output = String(logSpy.mock.calls[0]?.[0]);
++    expect(output).toContain('Subject:  Sign in to Example');
++    expect(output).toContain('reader@example.com');
++    expect(output).toContain('Sign in (https://example.com/verify?token=abc&x=1)');
++  });
++
++  it('sends with Resend when not in log-only mode', async () => {
++    sendMock.mockResolvedValue({ data: { id: '1' }, error: undefined });
++
++    const result = await sendEmail('key', message, { logOnly: false });
++
++    expect(result).toEqual({ ok: true });
++    expect(sendMock).toHaveBeenCalledWith({
++      from: message.from,
++      to: message.to,
++      subject: message.subject,
++      html: message.html,
++    });
++    expect(logSpy).not.toHaveBeenCalled();
++  });
++
++  it('sends both bodies and the reply-to address when given', async () => {
++    sendMock.mockResolvedValue({ data: { id: '1' }, error: undefined });
++
++    await sendEmail('key', { ...message, text: 'Sign in: https://example.com', replyTo: 'hi@example.com' }, { logOnly: false });
++
++    expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({
++      text: 'Sign in: https://example.com',
++      replyTo: 'hi@example.com',
++    }));
++  });
++
++  it('fails without an API key outside log-only mode', async () => {
++    const result = await sendEmail(undefined, message, { logOnly: false });
++
++    expect(result.ok).toBe(false);
++    expect(sendMock).not.toHaveBeenCalled();
++  });
++
++  it('reports Resend errors', async () => {
++    sendMock.mockResolvedValue({ data: undefined, error: { message: 'boom' } });
++
++    expect(await sendEmail('key', message, { logOnly: false })).toEqual({ ok: false, error: { message: 'boom' } });
++  });
++
++  it('reports a thrown error instead of throwing', async () => {
++    sendMock.mockRejectedValue(new Error('network'));
++
++    const result = await sendEmail('key', message, { logOnly: false });
++
++    expect(result.ok).toBe(false);
++  });
++});
++
++describe('htmlToTerminalText', () => {
++  it('keeps link targets and drops tags', () => {
++    expect(htmlToTerminalText('<p><strong>Post:</strong> hello</p><p><a href="/a">Approve</a> | <a href="/d">Delete</a></p>'))
++      .toBe('Post: hello\nApprove (/a) | Delete (/d)');
++  });
++
++  it('prints a link once when its text is the URL', () => {
++    expect(htmlToTerminalText('<a href="https://x.test/a">https://x.test/a</a>')).toBe('https://x.test/a');
++  });
++});
++
++describe('formatEmailForTerminal', () => {
++  it('prefers the plain-text body and includes reply-to', () => {
++    const output = formatEmailForTerminal({
++      from: 'a@example.com',
++      to: 'b@example.com',
++      replyTo: 'c@example.com',
++      subject: 'Hi',
++      text: 'Line 1\nLine 2',
++    });
++    expect(output).toContain('Reply-To: c@example.com');
++    expect(output).toContain('│ Line 1\n│ Line 2');
++  });
++});
+diff --git a/src/utils/sendEmail.ts b/src/utils/sendEmail.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..c92bb10789f14e3f727421979d51924011ff115c
+--- /dev/null
++++ b/src/utils/sendEmail.ts
+@@ -0,0 +1,99 @@
++import { Resend } from 'resend';
++import { isLocalDev } from './env';
++
++interface EmailEnvelope {
++  from: string;
++  to: string | string[];
++  subject: string;
++  replyTo?: string;
++}
++
++/** An email with an HTML body, a plain-text body, or both. */
++export type EmailMessage = EmailEnvelope & (
++  | { html: string; text?: string }
++  | { html?: undefined; text: string }
++);
++
++export type SendEmailResult = { ok: true } | { ok: false; error: unknown };
++
++export interface SendEmailOptions {
++  /** Print the email to the terminal instead of sending it. Defaults to true on the dev server. */
++  logOnly?: boolean;
++}
++
++/**
++ * An HTML email body as plain text for the terminal, with each link's address kept, so a link in a
++ * logged email can be opened from the dev server's output.
++ */
++export function htmlToTerminalText(html: string): string {
++  return html
++    .replace(/<a\s[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/gis, (_, href: string, label: string) =>
++      label.trim() === href ? href : `${label} (${href})`)
++    .replace(/<br\s*\/?>/gi, '\n')
++    .replace(/<\/(p|h[1-6]|blockquote|pre|div|li)>/gi, '\n')
++    .replace(/<[^>]+>/g, '')
++    .replace(/&lt;/g, '<')
++    .replace(/&gt;/g, '>')
++    .replace(/&quot;/g, '"')
++    .replace(/&#39;/g, "'")
++    .replace(/&amp;/g, '&')
++    .split('\n')
++    .map((line) => line.trim())
++    .filter((line, i, lines) => line !== '' || (i > 0 && lines[i - 1] !== ''))
++    .join('\n')
++    .trim();
++}
++
++/** An email as a box of text for the dev server's output. */
++export function formatEmailForTerminal(message: EmailMessage): string {
++  const to = Array.isArray(message.to) ? message.to.join(', ') : message.to;
++  const body = message.text ?? (message.html ? htmlToTerminalText(message.html) : '');
++  const rule = '─'.repeat(60);
++  return [
++    `┌${rule}`,
++    '│ Email (dev server: logged, not sent)',
++    `│ From:     ${message.from}`,
++    `│ To:       ${to}`,
++    ...(message.replyTo ? [`│ Reply-To: ${message.replyTo}`] : []),
++    `│ Subject:  ${message.subject}`,
++    `├${rule}`,
++    ...body.split('\n').map((line) => `│ ${line}`),
++    `└${rule}`,
++  ].join('\n');
++}
++
++/**
++ * Sends an email with Resend. On the dev server it prints the email to the terminal instead, so
++ * flows such as magic-link sign-in work without an email provider. Never throws: failures come back
++ * as `{ ok: false }`.
++ */
++export async function sendEmail(
++  apiKey: string | undefined,
++  message: EmailMessage,
++  { logOnly = isLocalDev }: SendEmailOptions = {},
++): Promise<SendEmailResult> {
++  if (logOnly) {
++    console.log(formatEmailForTerminal(message));
++    return { ok: true };
++  }
++
++  if (!apiKey) {
++    return { ok: false, error: new Error('RESEND_API_KEY is not set') };
++  }
++
++  try {
++    const envelope = {
++      from: message.from,
++      to: message.to,
++      subject: message.subject,
++      ...(message.replyTo ? { replyTo: message.replyTo } : {}),
++    };
++    const body = message.html !== undefined
++      ? { html: message.html, ...(message.text !== undefined ? { text: message.text } : {}) }
++      : { text: message.text };
++    const { error } = await new Resend(apiKey).emails.send({ ...envelope, ...body });
++    return error ? { ok: false, error } : { ok: true };
++  } catch (error) {
++    return { ok: false, error };
++  }
++}
+diff --git a/src/utils/serviceWorkerRouting.test.ts b/src/utils/serviceWorkerRouting.test.ts
+index f2dfd6c248feec8529fa8d3ce7a0334941d04e87..b48ee57ece4a3d3d4f34032385ab04dd1a1663ef 100644
+--- a/src/utils/serviceWorkerRouting.test.ts
++++ b/src/utils/serviceWorkerRouting.test.ts
+@@ -58,6 +58,13 @@ describe('cacheStrategyFor', () => {
+     expect(cacheStrategyFor(req({ url: `${ORIGIN}/sw.js`, destination: 'script' }), ORIGIN)).toBeUndefined();
+     expect(cacheStrategyFor(req({ url: `${ORIGIN}/api/submit-form`, accept: 'text/html' }), ORIGIN)).toBeUndefined();
+   });
++
++  it('never handles account pages', () => {
++    for (const path of ['/account', '/account/', '/account/sign-in/']) {
++      expect(cacheStrategyFor(req({ url: `${ORIGIN}${path}`, mode: 'navigate' }), ORIGIN)).toBeUndefined();
++    }
++    expect(cacheStrategyFor(req({ url: `${ORIGIN}/accounts-of-the-war/`, mode: 'navigate' }), ORIGIN)).toBe('page');
++  });
+ });
+ 
+ describe('pageCacheKeys', () => {
+diff --git a/src/utils/serviceWorkerRouting.ts b/src/utils/serviceWorkerRouting.ts
+index e65dd47e280e430c474a6a1e53f5d8873f9b844c..327871582f44af313f41054ddd73858b4170ce3a 100644
+--- a/src/utils/serviceWorkerRouting.ts
++++ b/src/utils/serviceWorkerRouting.ts
+@@ -50,8 +50,9 @@ export function cacheStrategyFor(request: RoutableRequest, origin: string): Cach
+   // The browser fetches the worker script itself outside fetch events, but guard anyway so a
+   // stale copy can't pin an old worker.
+   if (url.pathname === '/sw.js') return undefined;
+-  // Server-rendered endpoints answer with live data, which shouldn't be served stale.
+-  if (url.pathname.startsWith('/api/')) return undefined;
++  // Server-rendered endpoints and account pages answer with live, per-visitor data, which
++  // shouldn't be served stale or kept on the device after signing out.
++  if (/^\/(api|account)(\/|$)/.test(url.pathname)) return undefined;
+ 
+   if (request.mode === 'navigate' || request.destination === 'document' || request.accept.includes('text/html')) {
+     return 'page';
+diff --git a/wrangler.jsonc b/wrangler.jsonc
+index 64505a606e0e9ff2adfceb9435eed45c9fa063f7..3687d4ab323df97b734e9254d1ee89f5a3a0b945 100644
+--- a/wrangler.jsonc
++++ b/wrangler.jsonc
+@@ -6,7 +6,10 @@
+     "directory": "./dist",
+     // Requests for missing pages get the built 404 page (src/pages/404.astro).
+     "not_found_handling": "404-page",
+-    "binding": "ASSETS"
++    "binding": "ASSETS",
++    // Server-rendered routes. A browser's navigation to a path with no built file otherwise
++    // gets the 404 page without the Worker running (see AGENTS.md's "User Accounts").
++    "run_worker_first": ["/api/*", "/account/*"]
+   },
+   "compatibility_date": "2026-08-20",
+   "compatibility_flags": ["nodejs_compat"],
