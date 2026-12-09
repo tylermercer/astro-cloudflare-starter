@@ -13,9 +13,13 @@ const steps = Array.from({ length: 12 }, (_, i) => i + 1);
 			<p class="eyebrow">Starter template</p>
 			<h1>An opinionated starter for Astro on Cloudflare Workers</h1>
 			<p class="u-step-1 u-muted lead">
-				Based on the approach used on <a href="https://evelynescobar.art">Evelyn Escobar Art</a>, <a href="https://innerhelm.com">Innerhelm</a> and <a href="https://tylermercer.net">Tyler Mercer's personal website</a>.
-				It deploys to Cloudflare's edge with GitHub Actions, previews every pull request, and
-				builds pages statically unless a route opts in to server rendering.
+				Astro builds the site. This template adds what it takes to run one on Cloudflare: deploys
+				and pull request previews from GitHub Actions, checked environment variables and secrets, a
+				build that won't break links, and a codebase coding agents can work in safely.
+			</p>
+			<p class="u-muted lead">
+				It's the setup behind <a href="https://evelynescobar.art">Evelyn Escobar Art</a>, <a href="https://innerhelm.com">Innerhelm</a> and <a href="https://tylermercer.net">Tyler Mercer's personal website</a>,
+				and sites made from it keep getting new features through upgrade recipes.
 			</p>
 			<div class="l-cluster l-space-s">
 				<a href="#getting-started" role="button">Get started</a>
@@ -24,18 +28,22 @@ const steps = Array.from({ length: 12 }, (_, i) => i + 1);
 		</section>
 
 		<section class="l-stack l-space-m" aria-labelledby="features-heading">
-			<h2 id="features-heading">What's included</h2>
+			<h2 id="features-heading">What it adds to Astro</h2>
 			<ul class="l-grid l-space-m features">
-				<li><strong>Static by default.</strong> Pages are built ahead of time, and any route can opt in to server rendering with <code>export const prerender = false</code>.</li>
-				<li><strong>Deploys from GitHub Actions.</strong> Each push to <code>main</code> is type checked, tested and deployed to Cloudflare Workers.</li>
+				<li><strong>Deploys from GitHub Actions.</strong> Each push to <code>main</code> is type checked, tested and deployed to Cloudflare Workers. Pages are static unless a route opts in to server rendering.</li>
 				<li><strong>Pull request previews.</strong> Each pull request is deployed as a Workers Preview, with a comment linking to the page it changes.</li>
+				<li><strong>No broken links.</strong> The build fails if a page that's live in production disappears without a redirect, so links to it from elsewhere keep working.</li>
+				<li><strong>Checked environment variables.</strong> <a href="https://varlock.dev">Varlock</a> checks every variable against one committed schema when the site builds or deploys, keeps secrets out of logs and pages, and gives code typed access to them.</li>
+				<li><strong>Ready for coding agents.</strong> <code>AGENTS.md</code> and <code>DESIGN.md</code> describe the project, agents see secrets only redacted, and a script sets up a git worktree for each task.</li>
+				<li><strong>Upgrade recipes.</strong> Features added to the template later come with instructions an agent can follow to bring them into your site.</li>
+			</ul>
+			<h3>Also included</h3>
+			<ul class="l-grid l-space-m features">
+				<li><strong>Search and link previews.</strong> Titles, descriptions, canonical links, schema.org data, a sitemap, and a generated preview image for each page.</li>
 				<li><strong>Feature flags.</strong> Keep unfinished work off, on everywhere but production, or live.</li>
-				<li><strong>Search and link previews.</strong> Titles, descriptions, canonical links, Open Graph tags, schema.org data and a sitemap.</li>
-				<li><strong>Icons from one SVG.</strong> The favicons, app icons and web app manifest are generated from it, in your theme color.</li>
-				<li><strong>Fonts without layout shift.</strong> Self-hosted Figtree, with a fallback font sized to match it.</li>
 				<li><strong>Offline reading.</strong> A service worker keeps the pages a reader opens, so they still open without a connection.</li>
-				<li><strong>Ready for coding agents.</strong> <code>AGENTS.md</code> and <code>DESIGN.md</code> describe the project, and secrets stay out of their reach.</li>
-				<li><strong>Upgrade recipes.</strong> Features added to the template later come with instructions for bringing them into your site.</li>
+				<li><strong>Fonts without layout shift.</strong> Self-hosted Figtree, with a fallback font sized to match it.</li>
+				<li><strong>Icons from one SVG.</strong> The favicons, app icons and web app manifest are generated from it, in your theme color.</li>
 			</ul>
 		</section>
 
