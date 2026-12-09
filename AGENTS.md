@@ -2,7 +2,8 @@
 
 ## Codebase Overview & Directories
 
-- **`src/`**: the Astro site: `components/`, `layouts/`, `pages/`, `styles/`, `utils/`, and `integrations/` (Astro integrations used by `astro.config.ts`). `src/site.ts` holds the site's name, description and color.
+- **`src/`**: the Astro site: `components/`, `layouts/`, `pages/`, `styles/`, `utils/`, `integrations/` (Astro integrations used by `astro.config.ts`), and `auth/` and `db/` for user accounts (see User Accounts). `src/site.ts` holds the site's name, description and color.
+- **`migrations/`**: the D1 database's SQL migrations, generated from `src/db/schema.ts`.
 - **`lib/`**: **git submodule** of utilities shared with other sites (file system caches, Vite and Sass plugins, small helpers).
 - **`scripts/`**: development and CI scripts, such as `worktree.sh` and `prune-assets-cache.ts`.
 - **`tests/`**: the mocks Vitest uses for modules that only exist in a build (`varlock/env`). Unit tests sit next to the code they test, as `*.test.ts`.
@@ -144,7 +145,27 @@ Every page that isn't `noindex` gets a generated 1200×630 link preview image, u
 
 ## Offline Reading (Service Worker)
 
-`src/service-worker.ts` is bundled to `/sw.js` by `src/integrations/serviceWorker.ts` after each build, and registered by `Base.astro` everywhere except local development (where it would serve stale Vite bundles). Pages are network first and kept for offline reading; `/_astro/` files are cache first; anything else on the site is network first. Its routing decisions are in `src/utils/serviceWorkerRouting.ts`, with tests: change them there. When the network is down, a page that isn't cached gets `src/pages/offline.astro`, which lists the cached pages. To throw away every cache, bump the versions in `CACHE_NAMES`. Server-rendered routes under `/api/` are never cached; add other live routes to `cacheStrategyFor`.
+`src/service-worker.ts` is bundled to `/sw.js` by `src/integrations/serviceWorker.ts` after each build, and registered by `Base.astro` everywhere except local development (where it would serve stale Vite bundles). Pages are network first and kept for offline reading; `/_astro/` files are cache first; anything else on the site is network first. Its routing decisions are in `src/utils/serviceWorkerRouting.ts`, with tests: change them there. When the network is down, a page that isn't cached gets `src/pages/offline.astro`, which lists the cached pages. To throw away every cache, bump the versions in `CACHE_NAMES`. Server-rendered routes under `/api/` and the account pages under `/account/` are never cached; add other live routes to `cacheStrategyFor`.
+
+## User Accounts
+
+People can have accounts, through [Better Auth](https://better-auth.com): they sign in with a magic link emailed to them, and the first sign-in makes the account. It's off until a site turns it on (the `user-accounts` flag in `src/featureFlagLevels.ts`); while it's off, `/account/`, `/account/sign-in/` and `/api/auth/*` answer 404, and the header has no Account link.
+
+- **Code:** `src/auth/auth.ts` sets up Better Auth (`createAuth`, one per request, since a Worker's D1 binding comes with the request). `src/pages/api/auth/[...all].ts` serves its routes. Server-rendered pages and endpoints read the visitor with `getSession(Astro.request.headers)` from `src/auth/getSession.ts`, which returns `undefined` for a signed-out visitor; browser scripts use `authClient` from `src/auth/authClient.ts`. Prerendered pages are the same for everyone, so a page that depends on who's reading needs `export const prerender = false`, a `Cache-Control: private, no-store` header, and a path the service worker skips (`cacheStrategyFor` in `src/utils/serviceWorkerRouting.ts`).
+- **Routing:** Cloudflare answers a browser's navigation to a path with no built file with the 404 page, without running the Worker, so `run_worker_first` under `assets` in `wrangler.jsonc` lists the server-rendered paths (`/api/*` and `/account/*`). Add the path of any new server-rendered page there. The dev server doesn't show this; check a new page by opening it in a browser on a preview, or with `curl -H 'sec-fetch-mode: navigate'`.
+- **Pages:** `src/pages/account/sign-in.astro` asks for an email address; `src/pages/account/index.astro` shows the account, with the name, signing out and deleting it. Both are server-rendered and `noindex`.
+- **Database:** Better Auth's tables are in `src/db/schema.ts`, for Drizzle, in a D1 database bound as `DB` (`getD1()` and `getDb()` in `src/db/db.ts`). Add the site's own tables there too. After changing the schema, run `pnpm db:generate` to write a migration in `migrations/`, `pnpm db:migrate:local` to apply it to the dev server's database, and commit it; apply it to the preview and production databases (`pnpm db:migrate:preview`, `pnpm db:migrate:prod`) before deploying code that needs it. Never edit a migration that has been applied anywhere: add another. A new worktree starts with an empty local database (`.wrangler/` isn't copied), so run `pnpm db:migrate:local` in it.
+- **Email:** `src/utils/sendEmail.ts` sends through Resend. On the dev server it prints the email to the terminal instead (`astro dev logs` when the server runs detached), so open the magic link from there.
+- **Allowed hosts:** magic links point at the host the request came to, but only one of the site's own: `site` in `astro.config.ts`, `WORKERS_DEV_HOST` in `src/site.ts` and the PR previews beside it, and, on the dev server, `localhost` (`src/utils/authAllowedHosts.ts`). A site on another domain needs `site` set to it.
+- **Rate limits:** each IP address can ask for 5 magic links in 10 minutes, counted in D1. The dev server doesn't limit.
+
+### Turning accounts on
+
+1. Create the databases, one for production and one for PR previews (Previews don't share production's bindings): `pnpm exec wrangler d1 create <name>-db` and `pnpm exec wrangler d1 create <name>-db-preview`.
+2. In `wrangler.jsonc`, bind them as `DB`: `"d1_databases": [{ "binding": "DB", "database_name": "<name>-db", "database_id": "<id>", "migrations_dir": "migrations" }]` at the top level, and the preview database the same way inside a `"previews"` block. `wrangler d1 migrations apply` doesn't read the `previews` block, so `pnpm db:migrate:preview` reads a `wrangler.preview-db.jsonc` beside it: `{ "name": "<worker name>", "d1_databases": [{ "binding": "DB", "database_name": "<name>-db-preview", "database_id": "<id>", "migrations_dir": "migrations" }] }`. Commit both (database IDs aren't secrets), and run `pnpm types`.
+3. Apply the migrations: `pnpm db:migrate:local`, `pnpm db:migrate:preview` and `pnpm db:migrate:prod`.
+4. Set the variables (declared in `.env.schema`). Give `AUTH_EMAIL_FROM` its value in `.env.schema` itself: an address on a domain verified in Resend, such as `My Site <accounts@mail.example.com>`. Put a `BETTER_AUTH_SECRET` (`openssl rand -base64 32`) in `.env.local`. For CI, add `BETTER_AUTH_SECRET`, `BETTER_AUTH_SECRET_PREVIEW` (another random string, so a preview can't sign sessions production accepts) and `RESEND_API_KEY` as repository secrets, and set them in the jobs' `env`: `BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}` and `RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}` in `prod.yml`, and `BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET_PREVIEW }}` and the same `RESEND_API_KEY` in `pr-deploy.yml`.
+5. Raise the flag to `staging`, and check sign-in on the dev server and, in a browser, on a PR's preview: the emailed link should open `/account/` signed in, and a sixth link asked for within 10 minutes should be refused with a message to wait. Then raise it to `production`.
 
 ## Utility Functions (src/utils)
 

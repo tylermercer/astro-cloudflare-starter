@@ -58,6 +58,13 @@ describe('cacheStrategyFor', () => {
     expect(cacheStrategyFor(req({ url: `${ORIGIN}/sw.js`, destination: 'script' }), ORIGIN)).toBeUndefined();
     expect(cacheStrategyFor(req({ url: `${ORIGIN}/api/submit-form`, accept: 'text/html' }), ORIGIN)).toBeUndefined();
   });
+
+  it('never handles account pages', () => {
+    for (const path of ['/account', '/account/', '/account/sign-in/']) {
+      expect(cacheStrategyFor(req({ url: `${ORIGIN}${path}`, mode: 'navigate' }), ORIGIN)).toBeUndefined();
+    }
+    expect(cacheStrategyFor(req({ url: `${ORIGIN}/accounts-of-the-war/`, mode: 'navigate' }), ORIGIN)).toBe('page');
+  });
 });
 
 describe('pageCacheKeys', () => {

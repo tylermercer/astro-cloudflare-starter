@@ -166,6 +166,31 @@
         border-radius: 0;
     }
 
+    // Text fields: square, with a hairline border that turns the accent color on focus and the
+    // danger color once the reader has left a field invalid (:user-invalid, not :invalid, so an
+    // empty required field isn't flagged before it's touched).
+    :where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=submit], [type=button])),
+    select,
+    textarea {
+        padding: var(--space-2xs) var(--space-xs);
+        border: 1px solid var(--gray-a7);
+        background-color: var(--gray-1);
+        color: var(--gray-12);
+
+        &:focus-visible {
+            outline: 2px solid var(--primary-9);
+            outline-offset: -1px;
+        }
+
+        &:user-invalid {
+            border-color: var(--danger);
+        }
+    }
+
+    label {
+        font-weight: 600;
+    }
+
     // Pages print cleanly: no backgrounds or controls, dark text, and headings kept with what
     // follows them.
     @media print {

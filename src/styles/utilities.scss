@@ -1,4 +1,10 @@
 @layer utilities {
+    // Keeps the `hidden` attribute working on elements with a layout class, whose `display`
+    // would otherwise win over the browser's own `[hidden]` rule.
+    [hidden]:not([hidden='until-found']) {
+        display: none;
+    }
+
     .u-guttered {
         padding: var(--space-m);
         margin-inline: auto;

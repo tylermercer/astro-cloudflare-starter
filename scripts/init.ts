@@ -5,6 +5,8 @@ import {
   openCommand,
   replaceThemeColor,
   setSiteUrl,
+  setWorkersDevHost,
+  workersDevHost,
   workersDevUrl,
   TEMPLATE_REPO_URL,
 } from "./initSteps";
@@ -89,18 +91,21 @@ async function main() {
     }
   }
 
-  // Update the display name
+  // Update the display name, and the workers.dev host that sign-in links may point at
   try {
     const sitePath = "./src/site.ts";
     const siteContent = readFileSync(sitePath, "utf-8");
     writeFileSync(
       sitePath,
-      siteContent
-        .replace(/SITE_NAME = ".*";/, `SITE_NAME = ${JSON.stringify(siteName)};`)
-        .replace(/SITE_DESCRIPTION = ".*";/, `SITE_DESCRIPTION = ${JSON.stringify(siteDescription)};`),
+      setWorkersDevHost(
+        siteContent
+          .replace(/SITE_NAME = ".*";/, `SITE_NAME = ${JSON.stringify(siteName)};`)
+          .replace(/SITE_DESCRIPTION = ".*";/, `SITE_DESCRIPTION = ${JSON.stringify(siteDescription)};`),
+        workersDevHost(newProjectName, cfSubdomain),
+      ),
     );
   } catch (e) {
-    console.warn(`Could not update the site name and description in src/site.ts, skipping...`);
+    console.warn(`Could not update the site name, description and workers.dev host in src/site.ts, skipping...`);
   }
 
   // Update theme color

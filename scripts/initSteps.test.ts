@@ -17,6 +17,8 @@ import {
   TEMPLATE_REPO_URL,
   TEMPLATE_THEME_COLOR,
   workersDevUrl,
+  workersDevHost,
+  setWorkersDevHost,
 } from "./initSteps";
 
 describe("stripTemplateOnly", () => {
@@ -144,6 +146,30 @@ describe("removeRepoGuard", () => {
 describe("workersDevUrl", () => {
   it("builds the workers.dev URL from the project name and the account's subdomain", () => {
     expect(workersDevUrl("my-site", "me")).toBe("https://my-site.me.workers.dev");
+  });
+});
+
+describe("workersDevHost", () => {
+  it("builds the workers.dev host from the project name and the account's subdomain", () => {
+    expect(workersDevHost("my-site", "me")).toBe("my-site.me.workers.dev");
+  });
+});
+
+describe("setWorkersDevHost", () => {
+  it("replaces the host and nothing else", () => {
+    const site = 'export const SITE_NAME = "Astroflare";\nexport const WORKERS_DEV_HOST = "astroflare.tmercer.workers.dev";\n';
+    expect(setWorkersDevHost(site, "my-site.me.workers.dev")).toBe(
+      'export const SITE_NAME = "Astroflare";\nexport const WORKERS_DEV_HOST = "my-site.me.workers.dev";\n',
+    );
+  });
+
+  it("sets the template's own src/site.ts", () => {
+    const site = readFileSync(new URL("../src/site.ts", import.meta.url), "utf-8");
+    expect(setWorkersDevHost(site, "my-site.me.workers.dev")).toContain('WORKERS_DEV_HOST = "my-site.me.workers.dev";');
+  });
+
+  it("throws when the file doesn't declare it", () => {
+    expect(() => setWorkersDevHost("export const SITE_NAME = 'x';\n", "a.b.workers.dev")).toThrow();
   });
 });
 
