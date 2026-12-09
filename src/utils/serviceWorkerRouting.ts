@@ -50,8 +50,9 @@ export function cacheStrategyFor(request: RoutableRequest, origin: string): Cach
   // The browser fetches the worker script itself outside fetch events, but guard anyway so a
   // stale copy can't pin an old worker.
   if (url.pathname === '/sw.js') return undefined;
-  // Server-rendered endpoints answer with live data, which shouldn't be served stale.
-  if (url.pathname.startsWith('/api/')) return undefined;
+  // Server-rendered endpoints and account pages answer with live, per-visitor data, which
+  // shouldn't be served stale or kept on the device after signing out.
+  if (/^\/(api|account)(\/|$)/.test(url.pathname)) return undefined;
 
   if (request.mode === 'navigate' || request.destination === 'document' || request.accept.includes('text/html')) {
     return 'page';

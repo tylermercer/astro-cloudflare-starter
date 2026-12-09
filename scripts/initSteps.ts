@@ -128,9 +128,24 @@ export function removeRepoGuard(workflow: string): string {
   );
 }
 
+/** A Worker's workers.dev host: `<project>.<subdomain>.workers.dev`. */
+export function workersDevHost(projectName: string, subdomain: string): string {
+  return `${projectName}.${subdomain}.workers.dev`;
+}
+
 /** A new site's address before it has a custom domain: `https://<project>.<subdomain>.workers.dev`. */
 export function workersDevUrl(projectName: string, subdomain: string): string {
-  return `https://${projectName}.${subdomain}.workers.dev`;
+  return `https://${workersDevHost(projectName, subdomain)}`;
+}
+
+/**
+ * Sets `WORKERS_DEV_HOST` in src/site.ts, which sign-in links are allowed to point at (with the
+ * site's PR previews beside it). Throws if the file doesn't declare it.
+ */
+export function setWorkersDevHost(siteTs: string, host: string): string {
+  const pattern = /^export const WORKERS_DEV_HOST = ".*";$/m;
+  if (!pattern.test(siteTs)) throw new Error("Found no WORKERS_DEV_HOST in src/site.ts.");
+  return siteTs.replace(pattern, () => `export const WORKERS_DEV_HOST = ${JSON.stringify(host)};`);
 }
 
 /**

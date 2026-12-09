@@ -1,0 +1,149 @@
+---
+import Layout from '@layouts/Base.astro';
+import { isFeatureEnabled } from '../../featureFlags';
+import { getSession } from '../../auth/getSession';
+
+// Server-rendered, so a visitor who's already signed in goes straight to their account.
+export const prerender = false;
+
+if (!isFeatureEnabled('user-accounts')) {
+	// An empty 404 gets the site's 404 page.
+	return new Response(null, { status: 404 });
+}
+if (await getSession(Astro.request.headers)) {
+	return Astro.redirect('/account/');
+}
+
+// Better Auth sends people back here with `?error=` when a magic link has expired or been used.
+const linkFailed = Astro.url.searchParams.has('error');
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+---
+
+<Layout title="Sign in" noindex>
+	<main class="u-guttered l-stack l-space-l account">
+		<div class="l-stack l-space-xs">
+			<h1>Sign in</h1>
+			<p class="u-muted">
+				Enter your email address and we'll send you a link to sign in. If you don't have an account
+				yet, the link makes one.
+			</p>
+		</div>
+
+		{linkFailed && (
+			<p class="u-card u-danger" role="alert">
+				That sign-in link has expired or has already been used. Ask for a new one below.
+			</p>
+		)}
+
+		<form id="sign-in-form" class="l-stack l-space-s">
+			<div class="l-stack l-space-3xs">
+				<label for="email">Email address</label>
+				<input
+					type="email"
+					id="email"
+					name="email"
+					autocomplete="username"
+					spellcheck="false"
+					enterkeyhint="send"
+					required
+					data-error="email-error"
+				/>
+				<p id="email-error" class="field-error u-danger u-step--1">
+					Enter an email address in the format you@example.com.
+				</p>
+			</div>
+			<div class="l-cluster">
+				<button type="submit">Email me a sign-in link</button>
+			</div>
+			<p id="sign-in-status" class="u-step--1" role="status"></p>
+		</form>
+
+		<div id="sign-in-sent" class="u-card l-stack l-space-xs" hidden tabindex="-1">
+			<h2 class="u-step-1">Check your email</h2>
+			<p>
+				We sent a sign-in link to <strong id="sent-to" class="u-break-words"></strong>. It works once,
+				for the next 10 minutes. Open it in this browser to sign in.
+			</p>
+			<p class="u-step--1 u-muted">
+				No email? Check your spam folder, or <a href="/account/sign-in/">try again</a>.
+			</p>
+		</div>
+
+		<noscript>
+			<p class="u-card">Signing in needs JavaScript. Turn it on and reload the page.</p>
+		</noscript>
+	</main>
+</Layout>
+
+<script>
+	import { authClient } from '../../auth/authClient';
+
+	const form = document.getElementById('sign-in-form') as HTMLFormElement;
+	const email = form.elements.namedItem('email') as HTMLInputElement;
+	const button = form.querySelector('button[type=submit]') as HTMLButtonElement;
+	const status = document.getElementById('sign-in-status') as HTMLElement;
+	const sent = document.getElementById('sign-in-sent') as HTMLElement;
+	const sentTo = document.getElementById('sent-to') as HTMLElement;
+
+	// Point the field at its error message only while the message shows (once the reader has left
+	// the field invalid, or tried to submit it), so screen readers don't read a hidden error.
+	function syncError() {
+		const invalid = email.matches(':user-invalid');
+		email.setAttribute('aria-invalid', String(invalid));
+		if (invalid) email.setAttribute('aria-describedby', 'email-error');
+		else email.removeAttribute('aria-describedby');
+	}
+	email.addEventListener('blur', syncError);
+	email.addEventListener('input', syncError);
+	// A submit the browser blocks fires 'invalid' on the field, and counts as interaction.
+	email.addEventListener('invalid', () => queueMicrotask(syncError));
+	syncError();
+
+	form.addEventListener('submit', async (event) => {
+		event.preventDefault();
+		button.disabled = true;
+		status.textContent = 'Sending…';
+		const { error } = await authClient.signIn.magicLink({
+			email: email.value.trim(),
+			callbackURL: '/account/',
+			errorCallbackURL: '/account/sign-in/',
+		});
+		button.disabled = false;
+
+		if (error) {
+			status.textContent = error.status === 429
+				? 'Too many sign-in emails were asked for from here. Wait a few minutes, then try again.'
+				: 'We couldn\'t send the email. Try again in a moment.';
+			return;
+		}
+		status.textContent = '';
+		sentTo.textContent = email.value.trim();
+		form.hidden = true;
+		sent.hidden = false;
+		sent.focus();
+	});
+</script>
+
+<style lang="scss">
+	.account {
+		padding-block: var(--space-2xl);
+		max-inline-size: 36rem;
+	}
+
+	// Shown once the reader has left the field invalid, or tried to submit it.
+	.field-error {
+		display: none;
+	}
+
+	input:user-invalid + .field-error {
+		display: block;
+	}
+
+	[role=status]:empty {
+		display: none;
+	}
+
+	#sign-in-sent:focus {
+		outline: none;
+	}
+</style>

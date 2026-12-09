@@ -1,6 +1,7 @@
 ---
 import ThemeToggle from "@components/ThemeToggle.astro";
 import formatPageTitle from "@utils/formatPageTitle";
+import { isFeatureEnabled } from "../featureFlags";
 import { getWebSiteSchema, toJsonLd } from "@utils/schema";
 import { isLocalDev } from "@utils/env";
 import { OG_IMAGE_DIMENSIONS, ogImagePath } from "@utils/ogImagePath";
@@ -122,6 +123,7 @@ const schemas = isHomePage && Astro.site
 					<!-- template-only:start -->
 					<a href="/recipes/" class="site-nav-link">Recipes</a>
 					<!-- template-only:end -->
+					{isFeatureEnabled('user-accounts') && <a href="/account/" class="site-nav-link">Account</a>}
 					<ThemeToggle />
 				</div>
 			</div>

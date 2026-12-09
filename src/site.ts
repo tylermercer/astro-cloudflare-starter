@@ -10,3 +10,11 @@ export const SITE_DESCRIPTION = "An opinionated starter for Astro sites on Cloud
  * square in `public/favicon.svg`; `scripts/init.ts` sets all three.
  */
 export const THEME_COLOR = "#CC5500";
+
+/**
+ * The Worker's workers.dev address: `<worker name>.<account subdomain>.workers.dev`. Pull requests'
+ * previews are served beside it, at `<preview>-<worker name>.<account subdomain>.workers.dev`.
+ * Sign-in emails link only to the site's own addresses (src/utils/authAllowedHosts.ts), and these
+ * are among them. `scripts/init.ts` sets it.
+ */
+export const WORKERS_DEV_HOST = "astroflare.tmercer.workers.dev";
