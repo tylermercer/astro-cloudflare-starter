@@ -91,7 +91,7 @@ It fetches the template's objects into the site's repository (no branch, nothing
 - **Applied cleanly:** the site had these files as the template did. Review them like any other change.
 - **Applied with conflicts:** the site changed the same lines. Resolve the conflict markers, keeping the site's changes and what the recipe is for, and `git add` each file. A file the site has reformatted (tabs for spaces, say) conflicts as a whole: take the site's side, and make the patch's change in it by hand.
 - **Left out:** files the site moved or deleted, or (for a file the patch adds) already has. Make those changes by hand, from the recipe's Steps and the patch itself.
-- **Lines naming the template:** its project name (`astroflare`), Workers subdomain (`tmercer`) or theme color (`#CC5500`), which `init.ts` replaced in the site with its own. Change them to the site's.
+- **Lines naming the template:** its project name (`astroflare`), Workers subdomain (`tmercer`) or theme color (`#CC5500`), which `init.ts` replaced in the site with its own. Change them to the site's, where they differ: a site on the template's Cloudflare account has the same subdomain.
 
 Conflicts are most likely where an earlier recipe is `applied-differently`, since the patch expects the template's version of it.
 

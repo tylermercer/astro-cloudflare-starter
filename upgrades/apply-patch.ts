@@ -131,7 +131,7 @@ if (leftOut.length > 0) {
 const mentions = templateMentions(patch, new Set(applied.map((file) => file.newPath)));
 if (mentions.length > 0) {
   console.log(
-    `\nThese added lines name the template's project name, Workers subdomain or theme color. Change them to the site's own:\n${mentions.map(({ path, line }) => `  ${path}: ${line.trim()}`).join("\n")}`,
+    `\nThese added lines name the template's project name, Workers subdomain or theme color. Change each to the site's own where it differs (a site on the template's Cloudflare account shares its subdomain):\n${mentions.map(({ path, line }) => `  ${path}: ${line.trim()}`).join("\n")}`,
   );
 }
 
