@@ -41,7 +41,7 @@ This applies in `src/` and `tests/`. Code that Node loads before Vite (`astro.co
 
 The `astro.config.ts` file contains the Astro project configuration. Key things to note:
 
-- **Output Mode**: The site is configured for static output (`output: "static"`), but the project may have SSR routes, which will be designated by `export const prerender = false;` in the route Astro file.
+- **Output Mode**: The site is configured for static output (`output: "static"`), but the project may have SSR routes, which will be designated by `export const prerender = false;` in the route Astro file. List each server-rendered route's path in `assets.run_worker_first` in `wrangler.jsonc`: a browser's navigation to a path with no built file otherwise gets the 404 page without the Worker running.
 - **Adapter**: It uses the `@astrojs/cloudflare` adapter for deployment.
 - **Markdown**: Markdown is processed by [Sätteri](https://github.com/bruits/satteri) (`@astrojs/markdown-satteri`), not remark. Its options and plugins are in `src/markdownOptions.ts`, which `src/markdownOptions.test.ts` renders sample Markdown with. Smart punctuation turns `---` into an em dash and `--` into an en dash. Sätteri plugins are written with `defineMdastPlugin`/`defineHastPlugin` from `satteri`, not as remark or rehype plugins.
 - **Vite Configuration**: Includes Fontaine's font fallbacks, and SSR external dependencies (to allow OG image generation at build time)
