@@ -155,8 +155,29 @@ export function templateMentions(patch: string, paths?: ReadonlySet<string>): Te
   return mentions;
 }
 
+/**
+ * A patch's id, its file name without `.patch`: a recipe's id (`0027-some-feature`) for the patch
+ * that adds the feature, or the id and a revision (`0027-some-feature.r2`) for the patch that
+ * revises it. `undefined` if it's neither.
+ */
+export function parsePatchId(id: string): { recipe: string; revision: number } | undefined {
+  const match = /^(\d{4}-[a-z0-9-]+)(?:\.r(\d+))?$/.exec(id);
+  if (!match?.[1]) return undefined;
+  if (match[2] === undefined) return { recipe: match[1], revision: 1 };
+  // Revision 1 is the recipe as first written, whose patch has no suffix.
+  const revision = Number(match[2]);
+  return revision >= 2 ? { recipe: match[1], revision } : undefined;
+}
+
+/** Orders patch ids as they apply: by recipe, then each recipe's revisions in number order. */
+export function comparePatchIds(a: string, b: string): number {
+  const [pa, pb] = [parsePatchId(a), parsePatchId(b)];
+  if (!pa || !pb) return a.localeCompare(b);
+  return pa.recipe.localeCompare(pb.recipe) || pa.revision - pb.revision;
+}
+
 export interface AddedPatch {
-  /** The recipe id, such as `0027-some-feature`. */
+  /** The patch's id, such as `0027-some-feature` or `0027-some-feature.r2`: see `parsePatchId`. */
   id: string;
   files: PatchFile[];
 }
@@ -166,7 +187,7 @@ export interface AddedPatch {
  *
  * - each file a patch changes must be, in the PR's head, the version the patch ends at (or gone,
  *   if it deletes it), or the patch is stale. Where two patches change the same file, the later
- *   recipe's must match.
+ *   one's must match, by recipe and then revision (`comparePatchIds`).
  * - each file the PR changes outside `PATCH_EXCLUDES` must be in one of the patches.
  *
  * `headBlob` gives a path's blob hash in the PR's head, or `undefined` if it doesn't exist there.
@@ -177,7 +198,7 @@ export function checkAddedPatches(
   headBlob: (path: string) => string | undefined,
 ): string[] {
   const problems: string[] = [];
-  const sorted = [...patches].sort((a, b) => a.id.localeCompare(b.id));
+  const sorted = [...patches].sort((a, b) => comparePatchIds(a.id, b.id));
 
   // The last patch (in recipe order) to touch each path decides what the head should have there.
   const last = new Map<string, { id: string; blob: string | undefined }>();

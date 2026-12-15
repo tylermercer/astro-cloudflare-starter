@@ -3,6 +3,9 @@
  * Run it from inside the site, with the template's checkout or clone (no install needed):
  *
  *   node ../astroflare/upgrades/apply-patch.ts <recipe-id>
+ *   node ../astroflare/upgrades/apply-patch.ts <recipe-id>.r<N>
+ *
+ * The second applies the patch for revision N of a recipe (see upgrades/README.md, "Revisions").
  *
  * It fetches the template's objects into the site, so git has the versions of each file the patch
  * starts and ends at, then runs `git apply --3way`. Files the site has moved, deleted or (for a new
@@ -17,7 +20,7 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { failedPaths, isMarkedFile, parsePatch, siteVersion, templateMentions, type PatchFile } from "./patches.ts";
+import { failedPaths, isMarkedFile, parsePatch, parsePatchId, siteVersion, templateMentions, type PatchFile } from "./patches.ts";
 
 const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf-8" }).trim();
 
@@ -30,16 +33,19 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: { template: { type: "string", default: fileURLToPath(new URL("..", import.meta.url)) } },
 });
-if (positionals.length !== 1) fail("Usage: node <template>/upgrades/apply-patch.ts <recipe-id> [--template <dir>]");
+if (positionals.length !== 1) fail("Usage: node <template>/upgrades/apply-patch.ts <recipe-id>[.r<N>] [--template <dir>]");
 
 const id = (positionals[0] ?? "").replace(/\.(patch|md)$/, "").replace(/^.*\//, "");
 const template = realpathSync(resolve(values.template));
 const patchPath = resolve(template, "upgrades", `${id}.patch`);
 if (!existsSync(patchPath)) {
+  const recipe = parsePatchId(id)?.recipe ?? id;
   fail(
-    existsSync(resolve(template, "upgrades", `${id}.md`))
-      ? `Recipe ${id} has no patch: follow its Steps by hand.`
-      : `There's no recipe ${id} in ${template}/upgrades.`,
+    !existsSync(resolve(template, "upgrades", `${recipe}.md`))
+      ? `There's no recipe ${recipe} in ${template}/upgrades.`
+      : recipe === id
+        ? `Recipe ${id} has no patch: follow its Steps by hand.`
+        : `${id} has no patch: follow the revision's steps by hand.`,
   );
 }
 
@@ -138,4 +144,8 @@ if (mentions.length > 0) {
 if (leftOut.length > 0) {
   console.log(`\nThe whole patch, for the files left out: ${patchPath}`);
 }
-console.log("\nThen follow the rest of the recipe: anything its Steps do that the patch doesn't (such as adding packages), Adapting it, and its Check.");
+console.log(
+  parsePatchId(id)?.revision === 1
+    ? "\nThen follow the rest of the recipe: anything its Steps do that the patch doesn't (such as adding packages), Adapting it, and its Check."
+    : "\nThen follow the rest of the revision's entry under the recipe's Revisions, and the recipe's Check.",
+);

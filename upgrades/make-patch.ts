@@ -2,10 +2,11 @@
  * Makes a recipe's patch, or checks the patches a pull request adds. Template only. Run from the
  * template's root:
  *
- *   node upgrades/make-patch.ts <recipe-id> [--from <rev>] [--to <rev>]
+ *   node upgrades/make-patch.ts <recipe-id>[.r<N>] [--from <rev>] [--to <rev>]
  *   node upgrades/make-patch.ts --check [--base <rev>]
  *
- * The first writes `upgrades/<recipe-id>.patch`: the diff from `--from` (default: where the branch
+ * The first writes `upgrades/<recipe-id>.patch`, or `upgrades/<recipe-id>.r<N>.patch` for revision N
+ * of a recipe (see "Revising a recipe" in upgrades/README.md): the diff from `--from` (default: where the branch
  * left `origin/main`) to `--to` (default: `HEAD`), leaving out `PATCH_EXCLUDES`. It diffs the files
  * `init.ts` strips template-only blocks from (`TEMPLATE_MARKED_FILES`) as `init.ts` leaves them, so
  * the patch neither brings the blocks back nor expects a site to have them. It diffs commits, not the
@@ -20,7 +21,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { checkAddedPatches, diffPathspecs, isExcluded, parsePatch, siteVersion, type AddedPatch } from "./patches.ts";
+import { checkAddedPatches, diffPathspecs, isExcluded, parsePatch, parsePatchId, siteVersion, type AddedPatch } from "./patches.ts";
+import { recipeRevision } from "../scripts/initSteps.ts";
 import { TEMPLATE_MARKED_FILES } from "../scripts/initSteps.ts";
 
 const git = (args: string[], options: { input?: string; env?: NodeJS.ProcessEnv } = {}) =>
@@ -74,8 +76,14 @@ function fail(message: string): never {
 }
 
 function makePatch(id: string) {
-  if (!/^\d{4}-[a-z0-9-]+$/.test(id)) fail(`Expected a recipe id such as 0027-some-feature, not "${id}".`);
-  if (!existsSync(`upgrades/${id}.md`)) fail(`There's no upgrades/${id}.md. Write the recipe first.`);
+  const parsed = parsePatchId(id);
+  if (!parsed) fail(`Expected a recipe id such as 0027-some-feature, or a revision such as 0027-some-feature.r2, not "${id}".`);
+  const recipePath = `upgrades/${parsed.recipe}.md`;
+  if (!existsSync(recipePath)) fail(`There's no ${recipePath}. Write the recipe first.`);
+  const revision = recipeRevision(readFileSync(recipePath, "utf-8"));
+  if (parsed.revision > 1 && parsed.revision !== revision) {
+    fail(`${recipePath} is at revision ${revision}. Set its revision to ${parsed.revision} and describe it under Revisions first.`);
+  }
 
   const to = values.to;
   const from = values.from ?? git(["merge-base", "origin/main", to]).trim();
@@ -105,7 +113,7 @@ function check() {
 
   const problems: string[] = [];
   for (const path of patchFiles("DM")) {
-    problems.push(`${path} is already on ${values.base}, and patches are append-only: make a new recipe instead.`);
+    problems.push(`${path} is already on ${values.base}, and patches are append-only: revise the recipe with a new revision patch instead.`);
   }
 
   const added: AddedPatch[] = patchFiles("A").map((path) => ({
@@ -132,7 +140,7 @@ function check() {
 
   if (problems.length > 0) {
     fail(
-      `${problems.join("\n")}\n\nRemake a recipe's patch with: node upgrades/make-patch.ts <recipe-id>` +
+      `${problems.join("\n")}\n\nRemake a recipe's patch with: node upgrades/make-patch.ts <recipe-id>, or <recipe-id>.r<N> for a revision` +
         " (with --from and --to if the PR has more than one).",
     );
   }
@@ -144,5 +152,5 @@ if (values.check) {
 } else if (positionals.length === 1 && positionals[0]) {
   makePatch(positionals[0]);
 } else {
-  fail("Usage: node upgrades/make-patch.ts <recipe-id> [--from <rev>] [--to <rev>] | --check [--base <rev>]");
+  fail("Usage: node upgrades/make-patch.ts <recipe-id>[.r<N>] [--from <rev>] [--to <rev>] | --check [--base <rev>]");
 }

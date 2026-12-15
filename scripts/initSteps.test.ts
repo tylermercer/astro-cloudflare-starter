@@ -7,6 +7,7 @@ import {
   createManifest,
   openCommand,
   recipeIds,
+  recipeRevision,
   removeRepoGuard,
   replaceThemeColor,
   setSiteUrl,
@@ -101,11 +102,33 @@ describe("recipeIds", () => {
   });
 });
 
+describe("recipeRevision", () => {
+  const recipe = (fields: string) => `---\nid: 0001-a\n${fields}opt-in: false\n---\n\n## What and why\n\nrevision: 9\n`;
+
+  it("reads the revision from the frontmatter", () => {
+    expect(recipeRevision(recipe("revision: 3\n"))).toBe(3);
+  });
+
+  it("is 1 for a recipe without one, ignoring the body", () => {
+    expect(recipeRevision(recipe(""))).toBe(1);
+  });
+
+  it("refuses a revision that isn't a whole number from 1", () => {
+    expect(() => recipeRevision(recipe("revision: 0\n"))).toThrow();
+    expect(() => recipeRevision(recipe("revision: two\n"))).toThrow();
+  });
+});
+
 describe("createManifest", () => {
-  it("marks every recipe applied", () => {
-    expect(createManifest(["0001-a", "0002-b"])).toEqual({
+  it("marks every recipe applied, at its revision", () => {
+    expect(
+      createManifest([
+        { id: "0001-a", revision: 1 },
+        { id: "0002-b", revision: 2 },
+      ]),
+    ).toEqual({
       template: TEMPLATE_REPO_URL,
-      recipes: { "0001-a": "applied", "0002-b": "applied" },
+      recipes: { "0001-a": { status: "applied", revision: 1 }, "0002-b": { status: "applied", revision: 2 } },
     });
   });
 });

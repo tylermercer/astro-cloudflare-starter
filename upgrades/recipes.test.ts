@@ -3,7 +3,7 @@
 // folder, test included, when a site is made from the template.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { isExcluded, parsePatch } from "./patches";
+import { isExcluded, parsePatch, parsePatchId } from "./patches";
 
 const dir = new URL("./", import.meta.url);
 const files = readdirSync(dir).filter((name) => /^\d{4}-.*\.md$/.test(name)).sort();
@@ -22,6 +22,9 @@ const REQUIRED_SECTIONS = [
   "AGENTS.md",
 ];
 
+/** The section a revised recipe adds after the others, with a `### Revision N (YYYY-MM-DD)` heading for each revision from 2. */
+const REVISIONS_SECTION = "Revisions";
+
 interface Frontmatter {
   id: string;
   title: string;
@@ -29,6 +32,7 @@ interface Frontmatter {
   requires: string[];
   assumes: string[];
   "opt-in": string;
+  revision: string;
 }
 
 function parseFrontmatter(text: string): Partial<Frontmatter> {
@@ -92,11 +96,24 @@ describe("upgrade recipes", () => {
         }
       });
 
-      it("has every section, in order", () => {
-        // Headings inside fenced code (such as an AGENTS.md section to add) don't count.
-        const withoutCode = text.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, "");
+      // Headings inside fenced code (such as an AGENTS.md section to add) don't count.
+      const withoutCode = text.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, "");
+      const revision = fm.revision === undefined ? 1 : Number(fm.revision);
+
+      it("has a revision of 2 or more, if it has one", () => {
+        // A recipe that was never revised leaves it out, as revision 1.
+        if (fm.revision !== undefined) expect(fm.revision).toMatch(/^([2-9]|[1-9]\d+)$/);
+      });
+
+      it("has every section, in order, and Revisions last once it's revised", () => {
         const headings = [...withoutCode.matchAll(/^## (.+)$/gm)].map((m) => (m[1] ?? "").trim());
-        expect(headings).toEqual(REQUIRED_SECTIONS);
+        expect(headings).toEqual(revision > 1 ? [...REQUIRED_SECTIONS, REVISIONS_SECTION] : REQUIRED_SECTIONS);
+      });
+
+      it("describes each revision from 2, in order, with its date", () => {
+        const revisions = withoutCode.split(/^## Revisions[ \t]*$/m)[1] ?? "";
+        const entries = [...revisions.matchAll(/^### Revision (\d+) \((\d{4}-\d{2}-\d{2})\)[ \t]*$/gm)];
+        expect(entries.map((m) => Number(m[1]))).toEqual(Array.from({ length: revision - 1 }, (_, i) => i + 2));
       });
     });
   }
@@ -106,8 +123,13 @@ describe("upgrade recipes", () => {
       const patchText = readFileSync(new URL(name, dir), "utf-8");
       const patchFiles = parsePatch(patchText);
 
-      it("belongs to a recipe", () => {
-        expect(files).toContain(name.replace(/\.patch$/, ".md"));
+      it("belongs to a recipe, and to one of its revisions", () => {
+        const parsed = parsePatchId(name.replace(/\.patch$/, ""));
+        expect(parsed, "named <recipe-id>.patch or <recipe-id>.r<N>.patch").toBeDefined();
+        if (!parsed) return;
+        expect(files).toContain(`${parsed.recipe}.md`);
+        const recipe = parseFrontmatter(readFileSync(new URL(`${parsed.recipe}.md`, dir), "utf-8"));
+        expect(parsed.revision).toBeLessThanOrEqual(recipe.revision === undefined ? 1 : Number(recipe.revision));
       });
 
       it("changes files, with the full hash of each version, for a three-way merge", () => {

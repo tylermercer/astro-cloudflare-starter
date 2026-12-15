@@ -17,7 +17,7 @@ describe("cleanUpTemplate", () => {
   beforeEach(() => {
     root = mkdtempSync(join(tmpdir(), "template-cleanup-"));
     write("upgrades/0001-first.md", "");
-    write("upgrades/0002-second.md", "");
+    write("upgrades/0002-second.md", "---\nid: 0002-second\nrevision: 2\n---\n");
     write("upgrades/README.md", "");
     write("design-docs/plan.md", "");
     write("src/pages/recipes/index.astro", "");
@@ -37,9 +37,12 @@ describe("cleanUpTemplate", () => {
 
   afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-  it("records every recipe as applied", () => {
+  it("records every recipe as applied, at its revision", () => {
     cleanUpTemplate(root);
-    expect(JSON.parse(read("astroflare.json")).recipes).toEqual({ "0001-first": "applied", "0002-second": "applied" });
+    expect(JSON.parse(read("astroflare.json")).recipes).toEqual({
+      "0001-first": { status: "applied", revision: 1 },
+      "0002-second": { status: "applied", revision: 2 },
+    });
   });
 
   it("strips template-only blocks and adds the Astroflare section to AGENTS.md", () => {

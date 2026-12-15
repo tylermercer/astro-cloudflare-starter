@@ -87,19 +87,36 @@ export function recipeIds(fileNames: string[]): string[] {
     .sort();
 }
 
+/** What a site records about one recipe: see "Read or create the site's `astroflare.json`" in upgrades/README.md. */
+export type RecipeStatus = "applied" | "applied-differently" | "declined";
+
 export interface AstroflareManifest {
   template: string;
-  recipes: Record<string, "applied" | "applied-differently" | "declined">;
+  /**
+   * Each recipe the site has or declined. An older entry is just its status, which means revision 1;
+   * newer ones record the revision of the recipe the site has, which a declined recipe leaves out.
+   */
+  recipes: Record<string, RecipeStatus | { status: RecipeStatus; revision?: number }>;
+}
+
+/** A recipe's `revision` from its frontmatter: 1 when it has none, as a recipe that was never revised. */
+export function recipeRevision(markdown: string): number {
+  const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(markdown)?.[1] ?? "";
+  const value = /^revision:\s*(\S+)\s*$/m.exec(frontmatter)?.[1];
+  if (value === undefined) return 1;
+  const revision = Number(value);
+  if (!Number.isInteger(revision) || revision < 1) throw new Error(`A recipe's revision must be a whole number from 1 up, not "${value}".`);
+  return revision;
 }
 
 /**
  * The `astroflare.json` for a new site: it starts with every feature in the template, so every
- * recipe is applied.
+ * recipe is applied, at its current revision.
  */
-export function createManifest(ids: string[]): AstroflareManifest {
+export function createManifest(recipes: { id: string; revision: number }[]): AstroflareManifest {
   return {
     template: TEMPLATE_REPO_URL,
-    recipes: Object.fromEntries(ids.map((id) => [id, "applied" as const])),
+    recipes: Object.fromEntries(recipes.map(({ id, revision }) => [id, { status: "applied" as const, revision }])),
   };
 }
 

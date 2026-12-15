@@ -7,9 +7,11 @@ import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import {
   checkAddedPatches,
+  comparePatchIds,
   failedPaths,
   isExcluded,
   parsePatch,
+  parsePatchId,
   templateMentions,
   type PatchFile,
 } from "./patches";
@@ -150,6 +152,38 @@ describe("checkAddedPatches", () => {
       { id: "0027-x", files: [file("a.ts", C)] },
     ];
     expect(checkAddedPatches(patches, ["a.ts"], headBlob)).toEqual([]);
+  });
+
+  it("holds a recipe's later revision to the head where two change the same file", () => {
+    const patches = [
+      { id: "0027-x.r3", files: [file("a.ts", B)] },
+      { id: "0027-x.r2", files: [file("a.ts", C)] },
+    ];
+    expect(checkAddedPatches(patches, ["a.ts"], headBlob)).toEqual([]);
+  });
+});
+
+describe("parsePatchId", () => {
+  it("reads a recipe's patch as revision 1, and a revision's patch by its suffix", () => {
+    expect(parsePatchId("0005-wrangler-config")).toEqual({ recipe: "0005-wrangler-config", revision: 1 });
+    expect(parsePatchId("0005-wrangler-config.r2")).toEqual({ recipe: "0005-wrangler-config", revision: 2 });
+  });
+
+  it("refuses anything else, including an explicit .r1", () => {
+    for (const id of ["0005-wrangler-config.r1", "0005-wrangler-config.r0", "5-short", "0005-x.patch", "0005-x.rtwo"]) {
+      expect(parsePatchId(id), id).toBeUndefined();
+    }
+  });
+});
+
+describe("comparePatchIds", () => {
+  it("orders by recipe, then revisions by number", () => {
+    expect(["0031-b", "0005-a.r10", "0005-a.r2", "0005-a"].sort(comparePatchIds)).toEqual([
+      "0005-a",
+      "0005-a.r2",
+      "0005-a.r10",
+      "0031-b",
+    ]);
   });
 });
 
