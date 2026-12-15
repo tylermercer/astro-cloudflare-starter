@@ -4,6 +4,7 @@ import {
   appendAstroflareSection,
   createManifest,
   recipeIds,
+  recipeRevision,
   stripTemplateOnly,
   TEMPLATE_MARKED_FILES,
   TEMPLATE_ONLY_PATHS,
@@ -19,8 +20,11 @@ import {
 export function cleanUpTemplate(root = "."): void {
   const at = (path: string) => join(root, path);
 
-  const ids = recipeIds(readdirSync(at("upgrades")));
-  writeFileSync(at("astroflare.json"), JSON.stringify(createManifest(ids), null, 2) + "\n");
+  const recipes = recipeIds(readdirSync(at("upgrades"))).map((id) => ({
+    id,
+    revision: recipeRevision(readFileSync(at(`upgrades/${id}.md`), "utf-8")),
+  }));
+  writeFileSync(at("astroflare.json"), JSON.stringify(createManifest(recipes), null, 2) + "\n");
 
   for (const path of TEMPLATE_MARKED_FILES) {
     const stripped = stripTemplateOnly(readFileSync(at(path), "utf-8"));
