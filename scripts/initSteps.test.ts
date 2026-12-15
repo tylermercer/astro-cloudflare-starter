@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   appendAstroflareSection,
+  CF_ACCOUNT_TOKENS_URL,
   createManifest,
   openCommand,
   recipeIds,
@@ -19,6 +20,7 @@ import {
   TEMPLATE_THEME_COLOR,
   workersDevUrl,
   workersDevHost,
+  workerTokenSteps,
   setWorkersDevHost,
 } from "./initSteps";
 
@@ -86,6 +88,15 @@ describe("stripTemplateOnly", () => {
   it("throws on nested blocks", () => {
     const text = ["<!-- template-only:start -->", "<!-- template-only:start -->", "<!-- template-only:end -->", "<!-- template-only:end -->"].join("\n");
     expect(() => stripTemplateOnly(text)).toThrow(/inside another/);
+  });
+});
+
+describe("workerTokenSteps", () => {
+  it("scopes the token to the named Worker, starting from the account's token page", () => {
+    const steps = workerTokenSteps("my-site");
+    expect(steps[0]).toContain(CF_ACCOUNT_TOKENS_URL);
+    expect(steps.join("\n")).toContain('"Specified Workers", and pick "my-site"');
+    expect(steps.join("\n")).toContain('"Deploy my-site"');
   });
 });
 

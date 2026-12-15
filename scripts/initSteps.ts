@@ -79,6 +79,24 @@ export function stripTemplateOnly(text: string): string {
   return kept.join("\n") + (endsWithNewline ? "\n" : "");
 }
 
+/** Where to create an account API token in the Cloudflare dashboard. */
+export const CF_ACCOUNT_TOKENS_URL = "https://dash.cloudflare.com/?to=/:account/api-tokens";
+
+/**
+ * The steps for creating the deploy token, scoped to the one Worker `init.ts` has just deployed, so
+ * a leaked CI secret can't touch the account's other Workers.
+ */
+export function workerTokenSteps(workerName: string): string[] {
+  return [
+    `Open ${CF_ACCOUNT_TOKENS_URL} and click "Create Token".`,
+    `Choose the "Edit Cloudflare Workers" template, and name the token "Deploy ${workerName}".`,
+    `Where it says "Entire <email>'s Account", change the drop-down to "Specified Workers", and pick "${workerName}" in the field beside it.`,
+    `  (On a phone, if the page won't scroll, click the X beside "Edit Policy" and click the policy again.)`,
+    `Under the "Individual Workers" permission group, check "Editor".`,
+    `Click "Review Token", then "Create Token", and copy the token.`,
+  ];
+}
+
 /** The recipe ids (`0001-some-slug`) among the file names in `upgrades/`, in number order. */
 export function recipeIds(fileNames: string[]): string[] {
   return fileNames

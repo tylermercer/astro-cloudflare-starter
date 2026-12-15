@@ -12,15 +12,16 @@ An opinionated starter for Astro on Cloudflare Workers, based on the setup I use
 1.  **Use this repo as a template** by clicking the "Use this template" button at the top of the GitHub page.
 2.  **Clone your new repository** to your local machine:
     ```bash
-    git clone https://github.com/your-username/your-new-repo.git
+    git clone --recurse-submodules https://github.com/your-username/your-new-repo.git
     cd your-new-repo
     ```
+    (If you cloned without `--recurse-submodules`, the init script checks out the `lib` submodule for you.)
 3.  **Run the initialization script** and follow the instructions:
     ```bash
     bun ./scripts/init.ts
     ```
 
-The script will handle installing dependencies (via `pnpm`), customizing your project name and theme, and setting up the necessary GitHub Secrets for automatic deployment to Cloudflare.
+The script will handle installing dependencies (via `pnpm`), customizing your project name and theme, deploying the Worker once from your machine (logging you in to Cloudflare with `wrangler login` if needed), and setting up the necessary GitHub Secrets for automatic deployment to Cloudflare, with an API token scoped to that one Worker.
 
 ## Features
 
