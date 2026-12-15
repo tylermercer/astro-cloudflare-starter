@@ -47,13 +47,13 @@ Add a section:
 ```markdown
 ## PR Deploy Demo Path
 
-Before opening a pull request, run `pnpm set-pr-demo-path <path>` and commit the file it writes, so the PR's deploy comment links to the page that best shows the change. `<path>` must be a real page on the site that starts with `/`, such as `/` or `/posts/my-post/`. The file is named after the branch, so parallel PRs don't conflict over it.
+Before opening a pull request, run `pnpm set-pr-demo-path <path>` and commit the file it writes, so the PR's deploy comment links to the page that best shows the change. `<path>` must be a real page on the site that starts with `/`, such as `/` or `/posts/my-post/`. The file is named after the branch, so parallel PRs don't conflict over it. The script deletes the other branches' files, so a PR stacked on another one deletes that one's file; that's harmless as long as the lower PR merges first.
 ```
 
 ## Revisions
 
 ### Revision 2 (2026-12-14)
 
-The comment had a "Preview URL" row for the root and a "Demo" row for the page. Now one "Preview" row links to the demo page, or to the root when the branch has no path set: the root is a click away from any page, and two links made people wonder which to open. Innerhelm keeps separate rows because it also links a preprod deploy; a site like that can keep its own.
+The comment had a "Preview URL" row for the root and a "Demo" row for the page. Now one "Preview" row links to the demo page, or to the root when the branch has no path set: the root is a click away from any page, and two links made people wonder which to open. A site whose comment links more than one deploy (such as Innerhelm's, which also links preprod) can keep separate rows: leave them, and record revision 2 in `astroflare.json`.
 
-To catch up, apply `0013-pr-demo-path.r2`, or by hand: in the PR deploy workflow's comment, replace the "Preview URL" and "Demo" rows with one row whose value is the preview URL followed directly by the `demo_path` output, `${{ steps.deploy.outputs.url }}${{ steps.extract_vars.outputs.demo_path }}` in the template (use the site's own step ids). No change to AGENTS.md.
+To catch up, apply `0013-pr-demo-path.r2`, or by hand: in the PR deploy workflow's comment, replace the "Preview URL" and "Demo" rows with one row whose value is the preview URL followed directly by the `demo_path` output, `${{ steps.deploy.outputs.url }}${{ steps.extract_vars.outputs.demo_path }}` in the template (use the site's own step ids). Optionally, add the sentence about stacked PRs ("The script deletes the other branches' files...") to the end of the site's "PR Deploy Demo Path" section, if it doesn't have it.
