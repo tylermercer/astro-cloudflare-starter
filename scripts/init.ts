@@ -8,13 +8,14 @@ import {
   setWorkersDevHost,
   workersDevHost,
   workersDevUrl,
+  workerTokenSteps,
+  CF_ACCOUNT_TOKENS_URL,
   TEMPLATE_REPO_URL,
 } from "./initSteps";
 import { cleanUpTemplate } from "./templateCleanup";
 
 const TEMPLATE_NAME = "astroflare";
 const TEMPLATE_SUBDOMAIN = "tmercer";
-const CF_TOKEN_URL = "https://dash.cloudflare.com/profile/api-tokens";
 
 async function checkDependencies() {
   try {
@@ -36,7 +37,8 @@ async function main() {
 
   await checkDependencies();
 
-  console.log(`\x1b[34m[0/5]\x1b[0m Installing dependencies...`);
+  console.log(`\x1b[34m[0/6]\x1b[0m Checking out the lib submodule and installing dependencies...`);
+  await $`git submodule update --init --recursive`;
   await $`pnpm install`;
 
   // 1. Get Repo Info for the Failure Link
@@ -61,7 +63,7 @@ async function main() {
 
   const deployUrl = workersDevUrl(newProjectName, cfSubdomain);
 
-  console.log(`\x1b[34m[1/5]\x1b[0m Customizing project...`);
+  console.log(`\x1b[34m[1/6]\x1b[0m Customizing project...`);
   
   const workflows = readdirSync("./.github/workflows")
     .filter((name) => name.endsWith(".yml"))
@@ -135,13 +137,27 @@ async function main() {
     console.warn(`Could not remove the template's own files and instructions: ${e instanceof Error ? e.message : e}`);
   }
 
-  // 3. Cloudflare Credentials
-  console.log(`\x1b[34m[2/5]\x1b[0m Please create a Cloudflare API Token.`);
-  console.log(`      Template: "Edit Cloudflare Workers"`);
-  console.log(`      Suggested Name: "Deploy ${newProjectName}"`);
-  
+  // 3. Create the Worker, so the deploy token can be scoped to it
+  console.log(`\x1b[34m[2/6]\x1b[0m Building and deploying the Worker from here, so the deploy token can be scoped to it...`);
+  try {
+    await $`pnpm exec wrangler whoami`.quiet();
+  } catch {
+    console.log(`      Log in to Cloudflare in the browser window that opens.`);
+    await $`pnpm exec wrangler login`;
+  }
+  await $`pnpm build`;
+  await $`pnpm exec varlock-wrangler deploy`;
+
+  // 4. Cloudflare Credentials
+  console.log(`\x1b[34m[3/6]\x1b[0m Please create a Cloudflare API token for deploying ${newProjectName}:`);
+  let stepNumber = 0;
+  for (const step of workerTokenSteps(newProjectName)) {
+    // Indented lines are notes on the step before them, not steps of their own.
+    console.log(step.startsWith(" ") ? `      ${step}` : `      ${++stepNumber}. ${step}`);
+  }
+
   if (prompt("Press Enter to open the Cloudflare Dashboard (or 's' to skip):") !== 's') {
-    await $`${openCommand(process.platform)} ${CF_TOKEN_URL}`.quiet();
+    await $`${openCommand(process.platform)} ${CF_ACCOUNT_TOKENS_URL}`.quiet();
   }
 
   const cfToken = prompt("Paste your Cloudflare API Token:");
@@ -149,18 +165,18 @@ async function main() {
 
   if (!cfToken || !cfAccountId) throw new Error("Credentials are required.");
 
-  // 4. Set Secrets & Push (Amend Initial Commit)
-  console.log(`\x1b[34m[3/5]\x1b[0m Setting GitHub Secrets...`);
+  // 5. Set Secrets & Push (Amend Initial Commit)
+  console.log(`\x1b[34m[4/6]\x1b[0m Setting GitHub Secrets...`);
   await $`gh secret set CLOUDFLARE_API_TOKEN --body ${cfToken}`;
   await $`gh secret set CLOUDFLARE_ACCOUNT_ID --body ${cfAccountId}`;
 
-  console.log(`\x1b[34m[4/5]\x1b[0m Committing changes and pushing...`);
+  console.log(`\x1b[34m[5/6]\x1b[0m Committing changes and pushing...`);
   await $`git add .`;
   await $`git commit -m "Project setup via init.ts"`;
   await $`git push`;
 
-  // 5. Polling with 5-minute Timeout
-  console.log(`\x1b[34m[5/5]\x1b[0m Waiting for deployment at ${deployUrl}...`);
+  // 6. Polling with 5-minute Timeout
+  console.log(`\x1b[34m[6/6]\x1b[0m Waiting for deployment at ${deployUrl}...`);
 
   const startTime = Date.now();
   const timeout = 5 * 60 * 1000; 
