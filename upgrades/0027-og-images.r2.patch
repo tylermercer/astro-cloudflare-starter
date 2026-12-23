@@ -1,0 +1,17 @@
+diff --git a/package.json b/package.json
+index f3369cefdf280e937dbb612c93852b4fada220f4..1deb5b9dff919e08358101282cd5302b47a0628e 100644
+--- a/package.json
++++ b/package.json
+@@ -38,10 +38,10 @@
+     "modern-normalize": "^3.0.1",
+     "resend": "^6.43.0",
+     "sass": "^1.63.6",
+-    "satori": "^0.12.1",
++    "satori": "^0.33.5",
+     "satori-html": "^0.3.2",
+     "satteri": "^0.11.7",
+-    "sharp": "^0.33.5",
++    "sharp": "^0.35.6",
+     "utopia-core-scss": "^1.3.1",
+     "varlock": "^1.25.0"
+   },
