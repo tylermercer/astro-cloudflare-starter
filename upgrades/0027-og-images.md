@@ -5,6 +5,7 @@ added: 2026-12-03
 requires: [0014-prune-assets-cache, 0017-page-metadata]
 assumes: [astro]
 opt-in: false
+revision: 2
 ---
 
 ## What and why
@@ -37,7 +38,7 @@ A site whose default `og:image` is one static image, made by hand, doesn't have 
 
 ## Steps
 
-1. Add `sharp: true` to `allowBuilds` in `pnpm-workspace.yaml` first, if it isn't there: pnpm 11 stops `pnpm add sharp` with `ERR_PNPM_IGNORED_BUILDS`, and writes a placeholder `sharp` entry there that a second `sharp` line would duplicate (if it already did, replace the placeholder with `true`). Then `pnpm add satori satori-html sharp @fontsource/figtree @radix-ui/colors colorjs.io bezier-easing`, at the versions in the template's `package.json`, leaving out any the site already has. The last three are what `generateRadixColors` imports; a site that replaces the colors in `renderer.ts` (see **Adapting it**) doesn't need them. Use the static Fontsource package of the site's own font instead of `@fontsource/figtree`: Satori can't read the `.woff2` files of the variable packages. The patch's `package.json` usually conflicts as a whole, so add them with pnpm rather than resolving it.
+1. Add `sharp: true` to `allowBuilds` in `pnpm-workspace.yaml` first, if it isn't there: pnpm 11 stops `pnpm add sharp` with `ERR_PNPM_IGNORED_BUILDS`, and writes a placeholder `sharp` entry there that a second `sharp` line would duplicate (if it already did, replace the placeholder with `true`). Then `pnpm add satori satori-html sharp @fontsource/figtree @radix-ui/colors colorjs.io bezier-easing`, at the versions in the template's `package.json`, leaving out any the site already has at those versions or later. Update `sharp` to at least 0.35.5 and `satori` to at least 0.33.5 if the site has older ones, which have known vulnerabilities. The last three are what `generateRadixColors` imports; a site that replaces the colors in `renderer.ts` (see **Adapting it**) doesn't need them. Use the static Fontsource package of the site's own font instead of `@fontsource/figtree`: Satori can't read the `.woff2` files of the variable packages. The patch's `package.json` usually conflicts as a whole, so add them with pnpm rather than resolving it.
 2. Copy `src/utils/ogImagePath.ts` and its test, and the `src/pages/og-images/` folder.
 3. In `ogImagePages()`, list the site's pages that should have their own image. Map each content collection's entries to their paths, titles and descriptions, as the comment there shows. List exactly the pages the site builds: apply the same filters as the route's `getStaticPaths` (drafts, feature flags), ideally by sharing that code, or production publishes images, with their titles, for pages that aren't out yet. Keep the `/` entry: pages not listed get the home page's image, and without it they get none.
 4. In `OgImage.astro`, use the site's wordmark and design, and in `renderer.ts`, its gray and background (`$grayColor` and the light `$background` in the theme). For the site's own font, change three things together: the package and file names in `font()` and the `fonts` list in `renderer.ts` (with the weights the font has: the template uses 400 and 700), the `name` of each entry there, and `font-family` in `OgImage.astro`, which has to match that `name`.
@@ -52,6 +53,7 @@ A site whose default `og:image` is one static image, made by hand, doesn't have 
 - **No `baseUrl` in `tsconfig.json`:** `renderer.ts` imports `lib/...` bare, which resolves only with the template's `"baseUrl": "."`. Make those imports relative (or use the site's alias for `lib`) rather than adding `baseUrl`.
 - **The site's colors aren't Radix scales:** `renderer.ts` generates `OG_IMAGE_COLORS` from `THEME_COLOR` and `$grayColor` with `generateRadixColors`. Replace that whole block with the site's own values for the same roles (background, surface, border, secondary and primary text, accent), as hex: Satori can't read custom properties. Keep `OG_IMAGE_COLORS` going into the cache key, so a color change renders the images again.
 - **A dark-first site:** in `renderer.ts`, set `appearance: 'dark'` and the theme's dark `$background` (or, without Radix scales, its dark colors), and say so in DESIGN.md.
+- **The site's own design uses `background-size`:** Satori 0.33 applies `background-size: cover`, which old versions ignored, so a background image or pattern designed with an older version can come out enlarged. If it does, remove the declaration.
 - **Trailing slashes:** `Base.astro` finds a page's image by an exact match of `Astro.url.pathname` against the paths in `ogImagePages()`, so they need the same trailing slash (or none) as the built pages' URLs, which follow the site's `trailingSlash` and `build.format`. A mismatch doesn't fail: the page quietly gets the home page's image. The Check catches it.
 - **Mixed text in the design:** Satori makes every element a flex box, so a run of italics or a link inside a sentence doesn't wrap with the text around it, and `line-clamp` may not add an ellipsis. Keep each text block to one style, or, if the design needs mixed styles, set the text word by word as separate elements; shorten long text in code (cut it at a word and add `…`) rather than relying on `line-clamp`.
 - **The site's font isn't on Fontsource:** point `font()` in `renderer.ts` at the site's own `.woff`, `.ttf` or `.otf` files.
@@ -65,7 +67,7 @@ A site whose default `og:image` is one static image, made by hand, doesn't have 
 
 ## Check
 
-`pnpm check`, `pnpm test` and `pnpm build` pass. `dist/client/og-images/home.png` (or `dist/og-images/home.png` without the Cloudflare adapter) is a 1200×630 image showing the site's name and description in its colors and font. Each page in `ogImagePages()` has its own image, and its built page links it. `grep -rl 'og-images/home.png' dist --include=*.html` lists the pages using the home page's image: apart from the home page itself, if one of them is in `ogImagePages()`, its path doesn't match (see **Trailing slashes**). The built home page has `og:image` with the production URL of `/og-images/home.png`, `og:image:width` 1200 and `og:image:height` 630, and the 404 page has no `og:image`. Delete `assets-cache/og-images` (images rendered in `astro dev` while working on the design stay there), then `pnpm build`: the folder has one `og-full-*.cache` file per page in `ogImagePages()` (none means the cache isn't writing), and `git status` doesn't list it. No image is built for a page the site doesn't build, such as a draft. A second `pnpm build` renders no images again: `ls assets-cache/og-images | wc -l` gives the same count before and after it. (Don't compare modification times: the cache touches every entry it reads, so they all change on each build.) In `astro dev`, `/og-images/home.png` shows the image.
+`pnpm check`, `pnpm test` and `pnpm build` pass. `pnpm why sharp` lists no version below 0.35.5, and `pnpm why satori` none below 0.33.5. `dist/client/og-images/home.png` (or `dist/og-images/home.png` without the Cloudflare adapter) is a 1200×630 image showing the site's name and description in its colors and font. Each page in `ogImagePages()` has its own image, and its built page links it. `grep -rl 'og-images/home.png' dist --include=*.html` lists the pages using the home page's image: apart from the home page itself, if one of them is in `ogImagePages()`, its path doesn't match (see **Trailing slashes**). The built home page has `og:image` with the production URL of `/og-images/home.png`, `og:image:width` 1200 and `og:image:height` 630, and the 404 page has no `og:image`. Delete `assets-cache/og-images` (images rendered in `astro dev` while working on the design stay there), then `pnpm build`: the folder has one `og-full-*.cache` file per page in `ogImagePages()` (none means the cache isn't writing), and `git status` doesn't list it. No image is built for a page the site doesn't build, such as a draft. A second `pnpm build` renders no images again: `ls assets-cache/og-images | wc -l` gives the same count before and after it. (Don't compare modification times: the cache touches every entry it reads, so they all change on each build.) In `astro dev`, `/og-images/home.png` shows the image.
 
 ## AGENTS.md
 
@@ -84,3 +86,20 @@ Every page that isn't `noindex` gets a generated 1200×630 link preview image, u
 Where the site's font, cache folder, adapter or the renderer's location differ from the template's, name the site's in that text, and leave out the `prerenderEnvironment` sentence on a site without the Cloudflare adapter.
 
 If AGENTS.md describes the Vite configuration as loading raw fonts for OG images, drop that.
+
+## Revisions
+
+### Revision 2 (2026-12-23)
+
+Updates `sharp` from 0.33 to 0.35.5 or later, for vulnerabilities in the libvips, libheif and librsvg it bundles, and `satori` from 0.12 to 0.33.5 or later, for improper escaping in the SVG it generates. The template's images look the same apart from slight shifts in the text, and none of its code changed.
+
+To catch up:
+
+1. Run `pnpm build` and copy the generated images (`dist/client/og-images/`, or wherever the site's are built) somewhere outside the repo, to compare with.
+2. Apply `0027-og-images.r2`, which changes only the two versions in `package.json`, and run `pnpm install`. If it conflicts, or the site has the recipe `applied-differently`, run `pnpm add sharp@^0.35.6 satori@^0.33.5` instead, leaving out one the site doesn't use or already has at a later version.
+3. Run `pnpm why sharp`. If another package still brings in an older one (`sharp-ico`, from `@vite-pwa/assets-generator`, accepts any version, so the lockfile keeps the old one), run `pnpm update --no-save sharp`.
+4. Delete `assets-cache/og-images` (or the site's own cache of them), since the cache doesn't notice a new version of Satori, then run `pnpm build` and compare the images with the copies. If a background is enlarged, see `background-size` under **Adapting it**.
+
+Images already in CI's cache stay as they are until their text or the design changes. That's fine unless the new version changed how they look, and removing a `background-size` declaration from the template renders them all again.
+
+AGENTS.md doesn't change.
