@@ -258,7 +258,7 @@ describe.skipIf(!isTemplate)("template-only files", () => {
 
   it("gives the template's Astro config a site that setSiteUrl can replace", () => {
     const config = readFileSync(new URL("astro.config.ts", root), "utf-8");
-    expect(setSiteUrl(config, "https://my-site.me.workers.dev")).toContain("site: 'https://my-site.me.workers.dev',");
+    expect(setSiteUrl(config, "https://my-site.me.workers.dev")).toMatch(/site: (['"])https:\/\/my-site\.me\.workers\.dev\1,/);
   });
 
   it("strips the template's custom domain from wrangler.jsonc, leaving valid JSONC", () => {
