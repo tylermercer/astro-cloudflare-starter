@@ -172,7 +172,8 @@ async function main() {
 
   console.log(`\x1b[34m[5/6]\x1b[0m Committing changes and pushing...`);
   await $`git add .`;
-  await $`git commit -m "Project setup via init.ts"`;
+  // Skips the formatting hook, so the template's files stay as they are and later upgrades' patches apply.
+  await $`git commit --no-verify -m "Project setup via init.ts"`;
   await $`git push`;
 
   // 6. Polling with 5-minute Timeout
