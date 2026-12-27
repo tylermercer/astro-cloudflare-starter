@@ -335,3 +335,16 @@ index 4c4f1aace4e1d5132c37b9292340342ffd0bd61f..0ec295f52b71de328cdfda5a360c179a
    await $`git push`;
  
    // 6. Polling with 5-minute Timeout
+diff --git a/scripts/initSteps.test.ts b/scripts/initSteps.test.ts
+index ae96f9d4ab274017789b61a7d8e04c6b83a55398..7df79ad10a598aaac8b85d854edb169b89e3dd82 100644
+--- a/scripts/initSteps.test.ts
++++ b/scripts/initSteps.test.ts
+@@ -258,7 +258,7 @@ describe.skipIf(!isTemplate)("template-only files", () => {
+ 
+   it("gives the template's Astro config a site that setSiteUrl can replace", () => {
+     const config = readFileSync(new URL("astro.config.ts", root), "utf-8");
+-    expect(setSiteUrl(config, "https://my-site.me.workers.dev")).toContain("site: 'https://my-site.me.workers.dev',");
++    expect(setSiteUrl(config, "https://my-site.me.workers.dev")).toMatch(/site: (['"])https:\/\/my-site\.me\.workers\.dev\1,/);
+   });
+ 
+   it("strips the template's custom domain from wrangler.jsonc, leaving valid JSONC", () => {
