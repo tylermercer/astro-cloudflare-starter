@@ -57,7 +57,7 @@ function parseFrontmatter(text: string): Partial<Frontmatter> {
 describe("upgrade recipes", () => {
   it("explains every assumption term in README.md", () => {
     const readme = readFileSync(new URL("README.md", dir), "utf-8");
-    for (const term of ASSUMPTIONS) expect(readme).toContain(`| \`${term}\` |`);
+    for (const term of ASSUMPTIONS) expect(readme).toMatch(new RegExp(`^\\| \`${term}\` +\\|`, "m"));
   });
 
   // 0000 moves a site from Cloudflare Pages to Workers, which the rest assume, so it comes first.
