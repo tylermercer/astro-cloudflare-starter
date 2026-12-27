@@ -5,7 +5,7 @@
 - **`src/`**: the Astro site: `components/`, `layouts/`, `pages/`, `styles/`, `utils/`, `integrations/` (Astro integrations used by `astro.config.ts`), and `auth/` and `db/` for user accounts (see User Accounts). `src/site.ts` holds the site's name, description and color.
 - **`migrations/`**: the D1 database's SQL migrations, generated from `src/db/schema.ts`.
 - **`lib/`**: **git submodule** of utilities shared with other sites (file system caches, Vite and Sass plugins, small helpers).
-- **`scripts/`**: development and CI scripts, such as `worktree.sh` and `prune-assets-cache.ts`.
+- **`scripts/`**: development and CI scripts, such as `worktree.sh` and `prune-assets-cache.ts`, and the git hooks (`git-hooks/`, see Git Hooks).
 - **`tests/`**: the mocks Vitest uses for modules that only exist in a build (`varlock/env`). Unit tests sit next to the code they test, as `*.test.ts`.
 - **`design-docs/`**: designs and plans for features, written before building them.
 - **`DESIGN.md`**: the site's visual design: its look, colors, type and components. Read it before changing how the site looks, and update it when the design changes.
@@ -112,6 +112,13 @@ A fresh worktree can't build without setup: it lacks the untracked `.env*` files
 - **Worktree made another way** (for example by an agent tool): run `pnpm worktree setup` inside it.
 
 Setup symlinks the main checkout's untracked `.env*` and `.dev.vars*` files, checks out `lib`, runs `pnpm install --frozen-lockfile`, and copies the main checkout's `assets-cache/`. The cache is copied, not shared, so parallel builds never write the same file.
+
+## Git Hooks
+
+A fresh `pnpm install` turns on the hooks in `.githooks/`: `scripts/git-hooks/install.ts` sets `core.hooksPath`, which replaces any hooks in `.git/hooks/`. If dependencies were already up to date, pnpm skips that step, so run `pnpm install-hooks` once in a checkout that doesn't have the hooks yet. They aren't installed in CI, and `git commit --no-verify` skips them for one commit. The hook scripts run directly in Node, so they import each other with `.ts` extensions and can't use import aliases.
+
+- **Formatting:** the pre-commit hook runs [oxfmt](https://oxc.rs/docs/guide/usage/formatter) on the staged files and commits the result. In a partly staged file, only the staged part is formatted. `pnpm fmt` formats the whole project and `pnpm fmt:check` lists unformatted files. `oxfmt.config.ts` lists what's left out.
+- **Files that were never formatted:** the hook formats a file as a whole, so the first commit that changes one reformats all of it. CI doesn't check formatting.
 
 ## Known Gotchas
 

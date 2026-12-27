@@ -1,0 +1,9 @@
+#!/bin/sh
+# Formats staged files. Turned on by `pnpm install` (scripts/git-hooks/install.ts).
+# `git commit --no-verify` skips it.
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-commit: can't find node, so staged files can't be formatted." >&2
+  echo "Commit from a terminal where node works, or skip this with --no-verify." >&2
+  exit 1
+fi
+exec node scripts/git-hooks/pre-commit.ts
