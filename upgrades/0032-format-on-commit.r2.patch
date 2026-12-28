@@ -1,0 +1,56 @@
+diff --git a/.github/workflows/pr-deploy.yml b/.github/workflows/pr-deploy.yml
+index c777438a042476683b8340366d1beac40d9134b3..8f84164d3d0bbe22eb55e1dcca49ec1b3f1030f1 100644
+--- a/.github/workflows/pr-deploy.yml
++++ b/.github/workflows/pr-deploy.yml
+@@ -104,6 +104,9 @@ jobs:
+       - name: Install dependencies
+         run: pnpm install --frozen-lockfile
+ 
++      - name: Check formatting
++        run: pnpm fmt:check
++
+       - name: Type check
+         run: pnpm check
+ 
+diff --git a/.github/workflows/prod.yml b/.github/workflows/prod.yml
+index aa879c234abb4640f797026e901ae6a49a7f1d18..86dd53f83d8c8165ca64c3460a614f966cf60da1 100644
+--- a/.github/workflows/prod.yml
++++ b/.github/workflows/prod.yml
+@@ -71,6 +71,9 @@ jobs:
+       - name: Install dependencies
+         run: pnpm install --frozen-lockfile
+ 
++      - name: Check formatting
++        run: pnpm fmt:check
++
+       - name: Type check
+         run: pnpm check
+ 
+diff --git a/scripts/init.ts b/scripts/init.ts
+index 7c73345fd4db292a2a15dae2e7450497f78f49a4..84c07be8e86245739d6c0d5ebd0db4aade257cd7 100644
+--- a/scripts/init.ts
++++ b/scripts/init.ts
+@@ -153,6 +153,13 @@ async function main() {
+     );
+   }
+ 
++  // The values above can make a line long enough to wrap, and CI checks formatting.
++  try {
++    await $`pnpm fmt`.quiet();
++  } catch (e) {
++    console.warn(`Could not format the project; run pnpm fmt before pushing, or CI will fail.`);
++  }
++
+   // 3. Create the Worker, so the deploy token can be scoped to it
+   console.log(
+     `\x1b[34m[2/6]\x1b[0m Building and deploying the Worker from here, so the deploy token can be scoped to it...`,
+@@ -192,8 +199,7 @@ async function main() {
+ 
+   console.log(`\x1b[34m[5/6]\x1b[0m Committing changes and pushing...`);
+   await $`git add .`;
+-  // Skips the formatting hook, so the template's files stay as they are and later upgrades' patches apply.
+-  await $`git commit --no-verify -m "Project setup via init.ts"`;
++  await $`git commit -m "Project setup via init.ts"`;
+   await $`git push`;
+ 
+   // 6. Polling with 5-minute Timeout
