@@ -34,7 +34,7 @@ A pull request workflow that deploys with `wrangler preview` and gets the URL fr
 1. Check that the site has `session: false` in its Astro config (`0006-astro-sessions-off`). Without it, preview deploys fail on the `SESSION` binding.
 2. Rename the site's `main.yml` to `pr-deploy.yml` (`git mv`), then replace its contents with the template's, carrying over the build step's `env` and any extra build steps the site's version had. Leave out the parts that later recipes add, unless the site already has them:
    - the "Record workflow start time" and "Calculate pipeline duration" steps, and the comment's "Pipeline duration" row (`0012-pr-deploy-duration`);
-   - the `demo_path` lines in "Extract variables", and the comment's "Demo" row (`0013-pr-demo-path`);
+   - the `env_file` and `demo_path` lines in "Extract variables", the `PR_ENV_FILE` lines in the build and deploy steps, and `demo_path` in the comment's "Preview" row (`0013-pr-demo-path`);
    - the `pnpm prune-assets-cache` line in "Build site" (`0014-prune-assets-cache`).
 3. Add `"preview_urls": true` to `wrangler.jsonc`, with its comment.
 4. If the site has bindings (KV, D1, R2, Durable Objects), decide with the person whether previews should use separate resources, and list them under `previews` in `wrangler.jsonc`. Previews don't inherit production's bindings.
