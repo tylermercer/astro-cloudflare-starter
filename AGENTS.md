@@ -117,8 +117,8 @@ Setup symlinks the main checkout's untracked `.env*` and `.dev.vars*` files, che
 
 A fresh `pnpm install` turns on the hooks in `.githooks/`: `scripts/git-hooks/install.ts` sets `core.hooksPath`, which replaces any hooks in `.git/hooks/`. If dependencies were already up to date, pnpm skips that step, so run `pnpm install-hooks` once in a checkout that doesn't have the hooks yet. They aren't installed in CI, and `git commit --no-verify` skips them for one commit. The hook scripts run directly in Node, so they import each other with `.ts` extensions and can't use import aliases.
 
-- **Formatting:** the pre-commit hook runs [oxfmt](https://oxc.rs/docs/guide/usage/formatter) on the staged files and commits the result. In a partly staged file, only the staged part is formatted. `pnpm fmt` formats the whole project and `pnpm fmt:check` lists unformatted files. `oxfmt.config.ts` lists what's left out, and oxfmt skips `.astro` files unless its `astro` option is on.
-- **Files that were never formatted:** the hook formats a file as a whole, so the first commit that changes one reformats all of it. CI doesn't check formatting.
+- **Formatting:** the pre-commit hook runs [oxfmt](https://oxc.rs/docs/guide/usage/formatter) on the staged files and commits the result. In a partly staged file, only the staged part is formatted. `pnpm fmt` formats the whole project and `pnpm fmt:check` lists unformatted files. `oxfmt.config.ts` lists what's left out, and oxfmt skips `.astro` files unless its `astro` option is on. CI doesn't check formatting.
+- **Files that were never formatted:** the hook formats a file as a whole, so the first commit that changes one reformats all of it.
 
 ## Known Gotchas
 
@@ -205,6 +205,7 @@ This project uses [Vitest](https://vitest.dev/) for unit testing utility functio
   - Maintain thorough test coverage for edge cases, null/undefined inputs, and environment variable states.
 
 <!-- template-only:start -->
+
 ## Maintaining the template
 
 This repo is the Astroflare template. `scripts/init.ts` removes this section, the `upgrades/` folder, the recipes pages and the template's `design-docs/` when someone makes a site from it, so put anything that only matters while working on the template inside `<!-- template-only:start -->` and `<!-- template-only:end -->` markers like the ones around this section (in code, such as an Astro file's frontmatter, use `// template-only:start` and `// template-only:end` lines).
@@ -215,4 +216,5 @@ This repo is the Astroflare template. `scripts/init.ts` removes this section, th
 - **The recipes index:** `src/pages/recipes/` renders `upgrades/` as pages on the template's own site, linked from the header inside `template-only` markers. `init.ts` deletes the folder and strips the markers (`TEMPLATE_ONLY_PATHS` and `TEMPLATE_MARKED_FILES` in `scripts/initSteps.ts`). Put any other template-only page in that folder, mark any other template-only link, and add new marked files to that list; a test fails if a marked file is missing from it. `.github/workflows/template-cleanup.yml` runs the same cleanup in CI (`scripts/templateCleanup.ts`) and checks that the resulting site type checks, passes its tests and builds.
 - **`init.ts`:** if a change renames something `init.ts` customizes (the project name `astroflare`, the display name in `src/site.ts`, the `tmercer` Workers subdomain, the theme color) or moves one of the files it edits, update `init.ts` to match. Its file changes live in `scripts/initSteps.ts`, which has tests.
 - **The template's own domain:** the template's site is served at `astroflare.tylermercer.net`. Its route is in a `template-only` block in `wrangler.jsonc`, and `init.ts` sets `site` in `astro.config.ts` to a new site's workers.dev URL (`setSiteUrl`), so sites made from the template don't point at it.
+
 <!-- template-only:end -->
