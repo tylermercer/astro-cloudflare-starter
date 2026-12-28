@@ -31,7 +31,7 @@ A workflow that runs on pushes to `main` and only deploys production, running ty
 
 ## Steps
 
-1. Copy `prod.yml`, leaving out the `pnpm prune-assets-cache` line in "Build site", which `0014-prune-assets-cache` adds, and the "Check formatting" step, which `0032-format-on-commit` adds. Then carry over from the site's `main.yml`: the build step's `env` (secrets and variables the build needs), any extra steps the site added to its build (such as a search index or post-build script), and its cache paths if they differ.
+1. Copy `prod.yml`, leaving out the `pnpm prune-assets-cache` line in "Build site", which `0014-prune-assets-cache` adds, and the "Check formatting" step, which `0032-format-on-commit` adds. Keep each if the site already has its recipe (for 0032, only if its existing files are formatted). Then carry over from the site's `main.yml`: the build step's `env` (secrets and variables the build needs), any extra steps the site added to its build (such as a search index or post-build script), and its cache paths if they differ.
 2. If the site's `main.yml` has an uncommented `schedule` trigger, move it to `prod.yml`.
 3. In `main.yml`, remove the `push` (and `schedule`, `workflow_dispatch`) triggers and the production deploy step, and remove `github.event_name == 'pull_request'` conditions that are now always true.
 4. If `package.json` has no `check` script, apply `0007-type-checking` first, or leave out the type check step and say so.

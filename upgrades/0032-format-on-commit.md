@@ -45,20 +45,20 @@ If the site uses a hook manager (Husky, Lefthook, simple-git-hooks), read that b
 6. Record the hook as executable with `git add .githooks && git update-index --chmod=+x .githooks/pre-commit`. In a clone where `core.fileMode` is `false`, git otherwise records it as not executable, and then skips it without failing.
 7. Add the AGENTS.md section.
 8. After committing, run `pnpm install-hooks`, and tell the person to run it once in each other clone: `pnpm install` skips `prepare` when dependencies are already up to date. Worktrees share their clone's setting.
-9. Format the site's existing files, in a commit of their own:
+9. Format the site's existing files, in a commit of their own, after the recipe's own commit (squashed, if you committed between its patches):
    1. First apply the earlier recipes and revisions the person has chosen whose patches start from unformatted files: 0013 up to revision 3, 0027 up to revision 2, and 0028 to 0031 at revision 1. Later revisions of those recipes start from formatted files, so apply them after this step, though their numbers are lower. If the person asked for this recipe alone, tell them which of those the site doesn't have, since they're harder to apply afterwards.
    2. Run `pnpm fmt`. If it names a file it can't parse, fix the file, or add it to `ignorePatterns` if it's a template or a test fixture, and run it again.
    3. Look through the diff for files that should be in `ignorePatterns` instead, above all posts and other writing (step 2). Restore those, and add them.
    4. Run the site's type check, tests and build, and commit as `Format the whole site with oxfmt`. This is the one step that makes a second commit for the recipe.
    5. If the site's CI runs on GitHub Actions, make sure each workflow that type checks or tests the site has the "Check formatting" step (`pnpm fmt:check`), after "Install dependencies" and before "Type check", and commit it if it isn't yet. The revision 2 patch adds it to `prod.yml` and `pr-deploy.yml`. A site without the template's workflows needs it added to its own.
 
-   Open branches will conflict with the formatting, so tell the person if there are any. If they put it off, treat it as skipped for now: keep the last bullet of the AGENTS.md section, and remove it in the formatting commit. Leave the "Check formatting" step out of the workflows until then too, since CI would fail. Until it's done, expect conflicts in the patches of recipes after this one.
+   Open branches will conflict with the formatting, so tell the person if there are any. If they put it off, treat it as skipped for now: keep the last bullet of the AGENTS.md section, and leave the "Check formatting" step out of the workflows, since CI would fail. List this in your report as still to do: no later upgrade brings it up again. The formatting commit then also removes that bullet, and is followed by adding the "Check formatting" step and the AGENTS.md sentence about CI. Until it's done, expect conflicts in the patches of recipes after this one.
 
-The template's `scripts/init.ts` also changed, to commit a new site's setup without the hook. So did a test in `scripts/initSteps.test.ts`, to accept either kind of quote. Sites have already run `init.ts`, so if the patch leaves those files out or they conflict, skip those changes.
+The template's `scripts/init.ts` also changed, to format a new site before its first commit. So did a test in `scripts/initSteps.test.ts`, to accept either kind of quote. Sites have already run `init.ts`, so if the patch leaves those files out or they conflict, skip those changes.
 
 ## Adapting it
 
-- **Another formatter:** if the site uses Prettier or Biome, keep it, and run it from the hook in place of oxfmt, or skip the recipe. Two formatters would undo each other's changes.
+- **Another formatter:** if the site uses Prettier or Biome, keep it, and run it from the hook in place of oxfmt, or skip the recipe. Two formatters would undo each other's changes. Make the `fmt` and `fmt:check` scripts run that formatter (such as `prettier --write .` and `prettier --check .`), or put its own check command in the workflows' "Check formatting" step: otherwise CI fails.
 - **A hook manager** (Husky, Lefthook, simple-git-hooks): keep it, since `core.hooksPath` can name only one folder and its hooks would stop running. Run `node scripts/git-hooks/pre-commit.ts` from its pre-commit hook. Leave out `.githooks/`, `install.ts`, the `install-hooks` and `prepare` scripts, and steps 4, 6 and 8. In `hooks.test.ts`, drop the installer's tests, and have the others run the script from a hook they write themselves. Skip the Check's `.githooks` lines, say in AGENTS.md how the site's hooks are installed instead, and record it `applied-differently`.
 - **Formatting posts but not their code samples:** set `embeddedLanguageFormatting: "off"` in `oxfmt.config.ts`. Markdown's own syntax still changes (`*this*` becomes `_this_`), so ask first.
 - **A site style that differs from oxfmt's defaults** (such as tabs or single quotes): set it in `oxfmt.config.ts`, so files don't change style. The site's files then differ from the template's, so later patches will conflict more often.
@@ -98,9 +98,9 @@ A fresh `pnpm install` turns on the hooks in `.githooks/`: `scripts/git-hooks/in
 
 CI now checks formatting, so a commit that skipped the hook can't leave unformatted files on `main`. The template's `scripts/init.ts` also formats a new site before its first commit; sites have already run it, so skip that change if it conflicts or is left out.
 
-To catch up:
+To catch up, do these in order. Don't apply the patch before step 3: if you already have, undo it first (`git restore --staged --worktree .`, with nothing else uncommitted). A site with another formatter uses its own commands in place of `pnpm fmt` and `pnpm fmt:check` throughout, including in the workflow step the patch adds.
 
-1. If the site skipped step 9, its existing files aren't formatted, and CI would fail. Offer to do step 9 now. If the person doesn't want it, don't apply the patch: there's nothing else to change, so record revision 2.
+1. If the site skipped step 9, its existing files aren't formatted, and CI would fail. Offer to do step 9 now, and if they accept, remove the "Files that were never formatted" bullet from the site's AGENTS.md too. If the person doesn't want it, don't apply the patch: there's nothing else to change, so record revision 2.
 2. Run `pnpm fmt:check`. If it lists files, run `pnpm fmt` and commit the result on its own first.
 3. Apply `0032-format-on-commit.r2`, or by hand: add the "Check formatting" step to the workflows, as step 9 says.
 4. In the site's AGENTS.md, replace "CI doesn't check formatting." with "CI fails if a file isn't formatted, so run `pnpm fmt` after a commit that skipped the hook.", and add `pnpm fmt:check` where it lists what CI runs.

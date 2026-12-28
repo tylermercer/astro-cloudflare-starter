@@ -57,7 +57,7 @@ Apart from `0000-pages-to-workers`, recipes are numbered in the order they were 
 
 A recipe the site has at an older revision needs only what changed since: follow [Bringing a recipe up to date](#bringing-a-recipe-up-to-date) instead.
 
-1. If it has a patch (`NNNN-slug.patch` beside the recipe), apply it: see [Applying a patch](#applying-a-patch). The patch makes the recipe's changes to the files the site still shares with the template. Then apply its revision patches (`NNNN-slug.r2.patch` and on), in order, resolving each one's conflicts before the next: the Steps describe the recipe as revised, and the first patch only the feature as first written.
+1. If it has a patch (`NNNN-slug.patch` beside the recipe), apply it: see [Applying a patch](#applying-a-patch). The patch makes the recipe's changes to the files the site still shares with the template. Then apply its revision patches (`NNNN-slug.r2.patch` and on), in order, resolving each one's conflicts and committing before the next, since the script needs a clean tree (squash these commits into the recipe's one commit at the end): the Steps describe the recipe as revised, and the first patch only the feature as first written.
 2. Follow its **Steps**, adapting to the site as its **Adapting it** section describes. Where the patch applied, check its changes against the Steps and do what it didn't (it leaves out the lockfile, AGENTS.md and anything outside the code, such as packages to install or settings in a dashboard). Sites differ from the template in ways no recipe foresees; when that happens, keep to what the recipe is for, and say what you did differently. The template's files hold every recipe's changes, so a file a recipe says to copy may also hold later recipes' work: copy only what this recipe adds. Where that's not obvious (the workflows), the recipe lists the parts that belong to later ones.
 3. Run its **Check**. If it fails and you can't fix it, stop and report. Later recipes may depend on this one.
 4. Add or update the site's AGENTS.md as its **AGENTS.md** section says. Put a new section next to related ones, or at the end, but before the "Astroflare" section, which stays last. If the recipe adds to a section the site doesn't have (because it has its own form of the recipe that made the section), add the text to the site's section on the same subject, or start one.
@@ -68,7 +68,7 @@ A recipe the site has at an older revision needs only what changed since: follow
 
 For a recipe the site has at an older revision, follow each entry under its **Revisions** section after the site's revision, in order. For each:
 
-1. If the revision has a patch (`NNNN-slug.rN.patch`), apply it: see [Applying a patch](#applying-a-patch), with `NNNN-slug.rN` as the id.
+1. If the revision has a patch (`NNNN-slug.rN.patch`), apply it, unless the entry gives something to do before it: see [Applying a patch](#applying-a-patch), with `NNNN-slug.rN` as the id.
 2. Follow the entry's steps, and check the patch's changes against them, as for a recipe's Steps. If the site has the recipe `applied-differently`, make the same change to its form of the feature: the entry says what the change is for.
 3. Make any change the entry gives for the site's AGENTS.md.
 
