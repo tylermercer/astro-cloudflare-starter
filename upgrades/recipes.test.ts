@@ -39,7 +39,9 @@ function parseFrontmatter(text: string): Partial<Frontmatter> {
   const match = /^---\n([\s\S]*?)\n---\n/.exec(text);
   if (!match) return {};
   const fields: Record<string, string> = {};
-  for (const line of (match[1] ?? "").split("\n")) {
+  // An indented line continues the one above: oxfmt wraps long lists.
+  const unwrapped = (match[1] ?? "").replace(/\n\s+/g, " ");
+  for (const line of unwrapped.split("\n")) {
     const colon = line.indexOf(":");
     if (colon > 0) fields[line.slice(0, colon).trim()] = line.slice(colon + 1).trim();
   }
