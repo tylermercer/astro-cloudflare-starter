@@ -5,11 +5,14 @@ added: 2026-12-26
 requires: []
 assumes: [pnpm]
 opt-in: false
+revision: 2
 ---
 
 ## What and why
 
 Every commit's files are formatted the same way, without anyone remembering to run a formatter. A pre-commit hook runs [oxfmt](https://oxc.rs/docs/guide/usage/formatter) on the staged files and commits the result. In a partly staged file, it formats only what's staged and leaves the rest of the working copy alone. A file that oxfmt can't parse stops the commit; one of a type it doesn't format is committed as it is. That includes `.astro` files, which oxfmt formats only with its `astro` option on.
+
+CI checks formatting too, before the type check, since a commit can skip the hook (`--no-verify`, an edit on GitHub, or a clone where the hook isn't on).
 
 The hook is a file in the repo (`.githooks/pre-commit`), so it needs no hook manager. `pnpm install` turns it on through the `prepare` script, which sets `core.hooksPath` in the clone's git config. Git then ignores `.git/hooks/`, so the script names any hooks there that stop running. It does nothing in CI.
 
@@ -27,6 +30,7 @@ The site formats files when they're committed: look for a `pre-commit` file in `
 - `scripts/git-hooks/git.ts`: runs git, for the other two
 - `scripts/git-hooks/hooks.test.ts`: tests the hook and the installer in temporary repos
 - `oxfmt.config.ts`: the files oxfmt leaves alone
+- `.github/workflows/prod.yml` and `pr-deploy.yml`: the "Check formatting" step
 - `package.json`: the `fmt`, `fmt:check`, `install-hooks` and `prepare` scripts
 
 ## Steps
@@ -46,8 +50,9 @@ If the site uses a hook manager (Husky, Lefthook, simple-git-hooks), read that b
    2. Run `pnpm fmt`. If it names a file it can't parse, fix the file, or add it to `ignorePatterns` if it's a template or a test fixture, and run it again.
    3. Look through the diff for files that should be in `ignorePatterns` instead, above all posts and other writing (step 2). Restore those, and add them.
    4. Run the site's type check, tests and build, and commit as `Format the whole site with oxfmt`. This is the one step that makes a second commit for the recipe.
+   5. If the site's CI runs on GitHub Actions, make sure each workflow that type checks or tests the site has the "Check formatting" step (`pnpm fmt:check`), after "Install dependencies" and before "Type check", and commit it if it isn't yet. The revision 2 patch adds it to `prod.yml` and `pr-deploy.yml`. A site without the template's workflows needs it added to its own.
 
-   Open branches will conflict with the formatting, so tell the person if there are any. If they put it off, treat it as skipped for now: keep the last bullet of the AGENTS.md section, and remove it in the formatting commit. Until it's done, expect conflicts in the patches of recipes after this one.
+   Open branches will conflict with the formatting, so tell the person if there are any. If they put it off, treat it as skipped for now: keep the last bullet of the AGENTS.md section, and remove it in the formatting commit. Leave the "Check formatting" step out of the workflows until then too, since CI would fail. Until it's done, expect conflicts in the patches of recipes after this one.
 
 The template's `scripts/init.ts` also changed, to commit a new site's setup without the hook. So did a test in `scripts/initSteps.test.ts`, to accept either kind of quote. Sites have already run `init.ts`, so if the patch leaves those files out or they conflict, skip those changes.
 
@@ -59,7 +64,9 @@ The template's `scripts/init.ts` also changed, to commit a new site's setup with
 - **A site style that differs from oxfmt's defaults** (such as tabs or single quotes): set it in `oxfmt.config.ts`, so files don't change style. The site's files then differ from the template's, so later patches will conflict more often.
 - **`.astro` files:** to format them too, set `astro: true` in `oxfmt.config.ts` and add `@astrojs/compiler-rs` as a dev dependency, which oxfmt needs for them.
 - **A build that installs dependencies before copying the rest of the site** (such as a Dockerfile): `prepare` fails without `scripts/git-hooks/`. Copy that folder first, or install with `--ignore-scripts` if no package needs its build script.
-- **Leaving existing files unformatted:** if the person doesn't want the whole site reformatted, skip step 9 and keep the last bullet of the AGENTS.md section. Expect conflicts when applying later recipes' patches.
+- **Leaving existing files unformatted:** if the person doesn't want the whole site reformatted, skip step 9, take the "Check formatting" step back out of the workflows if the revision 2 patch added it, and keep the last bullet of the AGENTS.md section. Expect conflicts when applying later recipes' patches.
+- **Another CI service:** run `pnpm fmt:check` wherever it runs the site's type check or tests. With no CI, skip it.
+- **Workflows that skip some files** (`paths-ignore`): an unformatted file in a skipped path passes its own pull request, then fails the next one that runs, or the next deploy. Add those paths to `ignorePatterns` if people edit them without the hook, such as a README edited on GitHub.
 - **A Node version before 22.18:** Node can't run the `.ts` scripts directly. Update Node, or run them with `tsx`.
 - **`tsconfig.json` rejects the `.ts` imports:** set `allowImportingTsExtensions` (Astro's own configs do).
 - **`test.include` in the Vitest config:** add `scripts/**`.
@@ -69,18 +76,31 @@ The template's `scripts/init.ts` also changed, to commit a new site's setup with
 - `git ls-files -s .githooks` starts with `100755`.
 - `pnpm test scripts/git-hooks` passes.
 - With the hook on, `git config core.hooksPath` prints `.githooks`. On a throwaway branch, commit a `.ts` file containing `const a  =  1`: `git show HEAD:<file>` has `const a = 1;` (or the same in the site's own style). Delete the branch afterwards.
-- `pnpm fmt:check` passes, unless step 9 was skipped.
+- `pnpm fmt:check` passes, and the workflows run it, unless step 9 was skipped.
 - The formatting commit (`git show --stat`) changes no posts or other writing, unless the person agreed to it.
 
 ## AGENTS.md
 
-If the site's AGENTS.md describes `scripts/`, mention the git hooks in `git-hooks/` there. Add this section. Leave out the last bullet unless step 9 was skipped:
+If the site's AGENTS.md describes `scripts/`, mention the git hooks in `git-hooks/` there. If it says what CI runs before a deploy (the template's "CI and Deploys" section does), add `pnpm fmt:check`. Add this section. Leave out the last bullet unless step 9 was skipped; if it was, or the site has no CI, leave out the sentence about CI too:
 
 ```markdown
 ## Git Hooks
 
 A fresh `pnpm install` turns on the hooks in `.githooks/`: `scripts/git-hooks/install.ts` sets `core.hooksPath`, which replaces any hooks in `.git/hooks/`. If dependencies were already up to date, pnpm skips that step, so run `pnpm install-hooks` once in a checkout that doesn't have the hooks yet. They aren't installed in CI, and `git commit --no-verify` skips them for one commit. The hook scripts run directly in Node, so they import each other with `.ts` extensions and can't use import aliases.
 
-- **Formatting:** the pre-commit hook runs [oxfmt](https://oxc.rs/docs/guide/usage/formatter) on the staged files and commits the result. In a partly staged file, only the staged part is formatted. `pnpm fmt` formats the whole project and `pnpm fmt:check` lists unformatted files. `oxfmt.config.ts` lists what's left out, and oxfmt skips `.astro` files unless its `astro` option is on. CI doesn't check formatting.
+- **Formatting:** the pre-commit hook runs [oxfmt](https://oxc.rs/docs/guide/usage/formatter) on the staged files and commits the result. In a partly staged file, only the staged part is formatted. `pnpm fmt` formats the whole project and `pnpm fmt:check` lists unformatted files. `oxfmt.config.ts` lists what's left out, and oxfmt skips `.astro` files unless its `astro` option is on. CI fails if a file isn't formatted, so run `pnpm fmt` after a commit that skipped the hook.
 - **Files that were never formatted:** the hook formats a file as a whole, so the first commit that changes one reformats all of it.
 ```
+
+## Revisions
+
+### Revision 2 (2026-12-28)
+
+CI now checks formatting, so a commit that skipped the hook can't leave unformatted files on `main`. The template's `scripts/init.ts` also formats a new site before its first commit; sites have already run it, so skip that change if it conflicts or is left out.
+
+To catch up:
+
+1. If the site skipped step 9, its existing files aren't formatted, and CI would fail. Offer to do step 9 now. If the person doesn't want it, don't apply the patch: there's nothing else to change, so record revision 2.
+2. Run `pnpm fmt:check`. If it lists files, run `pnpm fmt` and commit the result on its own first.
+3. Apply `0032-format-on-commit.r2`, or by hand: add the "Check formatting" step to the workflows, as step 9 says.
+4. In the site's AGENTS.md, replace "CI doesn't check formatting." with "CI fails if a file isn't formatted, so run `pnpm fmt` after a commit that skipped the hook.", and add `pnpm fmt:check` where it lists what CI runs.
