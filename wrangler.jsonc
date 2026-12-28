@@ -9,12 +9,12 @@
     "binding": "ASSETS",
     // Server-rendered routes. A browser's navigation to a path with no built file otherwise
     // gets the 404 page without the Worker running (see AGENTS.md's "User Accounts").
-    "run_worker_first": ["/api/*", "/account/*"]
+    "run_worker_first": ["/api/*", "/account/*"],
   },
   "compatibility_date": "2026-08-20",
   "compatibility_flags": ["nodejs_compat"],
   "observability": {
-    "enabled": true
+    "enabled": true,
   },
   // template-only:start
   // The template's own site is served at its custom domain. Keep its workers.dev URL too, so
@@ -25,5 +25,5 @@
   // template-only:end
   // Pull requests are deployed as Workers Previews (`wrangler preview` in
   // .github/workflows/pr-deploy.yml), each at its own preview URL.
-  "preview_urls": true
+  "preview_urls": true,
 }

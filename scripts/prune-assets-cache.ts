@@ -10,10 +10,10 @@
  * Locally, run it only right after a full `pnpm build`: dev servers and partial builds use only
  * some entries.
  */
-import { pruneFileSystemCache } from '../lib/cache/pruneFileSystemCache';
-import { parsePruneArgs } from './pruneAssetsCacheArgs';
+import { pruneFileSystemCache } from "../lib/cache/pruneFileSystemCache";
+import { parsePruneArgs } from "./pruneAssetsCacheArgs";
 
-const CACHE_DIR = './assets-cache';
+const CACHE_DIR = "./assets-cache";
 
 const { days, dryRun } = parsePruneArgs(process.argv.slice(2));
 const result = await pruneFileSystemCache(CACHE_DIR, {
@@ -23,5 +23,5 @@ const result = await pruneFileSystemCache(CACHE_DIR, {
 
 const megabytes = (result.bytesRemoved / 1024 / 1024).toFixed(1);
 console.log(
-  `${dryRun ? 'Would remove' : 'Removed'} ${result.removed.length} ${CACHE_DIR} entries unused for ${days} days (${megabytes} MB); kept ${result.kept}.`,
+  `${dryRun ? "Would remove" : "Removed"} ${result.removed.length} ${CACHE_DIR} entries unused for ${days} days (${megabytes} MB); kept ${result.kept}.`,
 );

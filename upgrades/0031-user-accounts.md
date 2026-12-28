@@ -2,7 +2,14 @@
 id: 0031-user-accounts
 title: Add user accounts with magic-link sign-in
 added: 2026-12-09
-requires: [0008-environment-helpers, 0009-feature-flags, 0017-page-metadata, 0028-cloudflare-workers-types, 0030-varlock]
+requires:
+  [
+    0008-environment-helpers,
+    0009-feature-flags,
+    0017-page-metadata,
+    0028-cloudflare-workers-types,
+    0030-varlock,
+  ]
 assumes: [astro, cloudflare-workers]
 opt-in: true
 ---

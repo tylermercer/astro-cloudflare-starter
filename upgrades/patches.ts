@@ -17,7 +17,12 @@ import {
  * AGENTS.md section), the lockfile (sites install the packages the recipe names and write their
  * own), and the PR demo path files. A trailing `*` matches any ending.
  */
-export const PATCH_EXCLUDES = [...TEMPLATE_ONLY_PATHS, "AGENTS.md", "pnpm-lock.yaml", ".env.pr-deploy.*"];
+export const PATCH_EXCLUDES = [
+  ...TEMPLATE_ONLY_PATHS,
+  "AGENTS.md",
+  "pnpm-lock.yaml",
+  ".env.pr-deploy.*",
+];
 
 /**
  * A file's text as `init.ts` leaves it in a new site: without its template-only blocks, if it's
@@ -80,7 +85,13 @@ export function parsePatch(patch: string): PatchFile[] {
       const header = line.slice("diff --git ".length);
       const length = (header.length - "a/ b/".length) / 2;
       const path = header.slice(2, 2 + length);
-      current = { oldPath: path, newPath: path, before: undefined, after: undefined, status: "modified" };
+      current = {
+        oldPath: path,
+        newPath: path,
+        before: undefined,
+        after: undefined,
+        status: "modified",
+      };
       files.push(current);
       inHunk = false;
     } else if (!current || inHunk) {
@@ -97,7 +108,9 @@ export function parsePatch(patch: string): PatchFile[] {
     } else if (line.startsWith("rename to ")) {
       current.newPath = line.slice("rename to ".length);
     } else if (line.startsWith("index ")) {
-      const [before = "", after = ""] = (line.slice("index ".length).split(" ")[0] ?? "").split("..");
+      const [before = "", after = ""] = (line.slice("index ".length).split(" ")[0] ?? "").split(
+        "..",
+      );
       current.before = MISSING_BLOB.test(before) ? undefined : before;
       current.after = MISSING_BLOB.test(after) ? undefined : after;
     }
@@ -149,7 +162,8 @@ export function templateMentions(patch: string, paths?: ReadonlySet<string>): Te
       inHunk = true;
     } else if (inHunk && line.startsWith("+") && pattern.test(line)) {
       const path = files[fileIndex]?.newPath;
-      if (path !== undefined && (!paths || paths.has(path))) mentions.push({ path, line: line.slice(1) });
+      if (path !== undefined && (!paths || paths.has(path)))
+        mentions.push({ path, line: line.slice(1) });
     }
   }
   return mentions;

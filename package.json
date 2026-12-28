@@ -1,7 +1,7 @@
 {
   "name": "astro-cloudflare-starter",
-  "type": "module",
   "version": "0.0.1",
+  "type": "module",
   "scripts": {
     "types": "varlock-wrangler types --include-runtime=false",
     "dev": "pnpm types && astro dev",

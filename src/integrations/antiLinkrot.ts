@@ -1,24 +1,24 @@
-import type { AstroIntegration } from 'astro';
-import { access, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import type { AstroIntegration } from "astro";
+import { access, readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /** The `<loc>` URLs in a sitemap or sitemap index. */
 export function sitemapLocs(xml: string): string[] {
-  return [...xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map((match) => decodeXml(match[1] ?? ''));
+  return [...xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map((match) => decodeXml(match[1] ?? ""));
 }
 
 function decodeXml(text: string): string {
   return text
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&apos;', "'")
-    .replaceAll('&amp;', '&');
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&apos;", "'")
+    .replaceAll("&amp;", "&");
 }
 
 function escapeRegExp(text: string): string {
-  return text.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
 }
 
 /**
@@ -32,16 +32,19 @@ function escapeRegExp(text: string): string {
  */
 export function parseRedirectsFile(text: string): RegExp[] {
   return text
-    .split('\n')
+    .split("\n")
     .map((line) => line.trim())
-    .filter((line) => line !== '' && !line.startsWith('#'))
+    .filter((line) => line !== "" && !line.startsWith("#"))
     .map((line) => line.split(/\s+/))
-    .filter(([source, , status]) => source?.startsWith('/') && (status === undefined || /^3\d\d!?$/.test(status)))
-    .map(([source = '']) => {
+    .filter(
+      ([source, , status]) =>
+        source?.startsWith("/") && (status === undefined || /^3\d\d!?$/.test(status)),
+    )
+    .map(([source = ""]) => {
       const pattern = source
         .split(/(\*|:[A-Za-z]\w*)/)
-        .map((part) => (part === '*' ? '.*' : part.startsWith(':') ? '[^/]+' : escapeRegExp(part)))
-        .join('');
+        .map((part) => (part === "*" ? ".*" : part.startsWith(":") ? "[^/]+" : escapeRegExp(part)))
+        .join("");
       return new RegExp(`^${pattern}$`);
     });
 }
@@ -52,19 +55,21 @@ export function parseRedirectsFile(text: string): RegExp[] {
  * without a trailing slash, it's served. Routes are written without `base`, which the sitemap's
  * paths include, so it's added to them.
  */
-export function parseAstroRedirects(redirects: Record<string, unknown>, base = '/'): RegExp[] {
-  const prefix = stripTrailingSlash(base) === '/' ? '' : stripTrailingSlash(base);
+export function parseAstroRedirects(redirects: Record<string, unknown>, base = "/"): RegExp[] {
+  const prefix = stripTrailingSlash(base) === "/" ? "" : stripTrailingSlash(base);
   return Object.keys(redirects).map((route) => {
     const pattern = stripTrailingSlash(`${prefix}${route}`)
       .split(/(\[\.\.\.[^\]]+\]|\[[^\]]+\])/)
-      .map((part) => (part.startsWith('[...') ? '.*' : part.startsWith('[') ? '[^/]+' : escapeRegExp(part)))
-      .join('');
+      .map((part) =>
+        part.startsWith("[...") ? ".*" : part.startsWith("[") ? "[^/]+" : escapeRegExp(part),
+      )
+      .join("");
     return new RegExp(`^${pattern}/?$`);
   });
 }
 
 function stripTrailingSlash(path: string): string {
-  return path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
+  return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
 }
 
 /**
@@ -73,7 +78,11 @@ function stripTrailingSlash(path: string): string {
  * assets redirect between the two. Paths are decoded (`/café/`); a redirect's source may be
  * written decoded or percent-encoded.
  */
-export function findMissingPaths(production: string[], current: string[], redirects: RegExp[]): string[] {
+export function findMissingPaths(
+  production: string[],
+  current: string[],
+  redirects: RegExp[],
+): string[] {
   const listed = new Set(current.map(stripTrailingSlash));
   return production.filter(
     (path) =>
@@ -93,9 +102,9 @@ function decodedPath(url: URL): string {
 
 async function readIfExists(path: string): Promise<string | undefined> {
   try {
-    return await readFile(path, 'utf8');
+    return await readFile(path, "utf8");
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
     throw error;
   }
 }
@@ -124,17 +133,23 @@ export type SitemapPaths = { paths: string[] } | { problem: string; noIndex?: tr
  */
 export async function collectSitemapPaths(indexUrl: URL, read: ReadSitemap): Promise<SitemapPaths> {
   const index = await read(indexUrl);
-  if (index === undefined) return { problem: `there's no sitemap at ${indexUrl.href}`, noIndex: true };
+  if (index === undefined)
+    return { problem: `there's no sitemap at ${indexUrl.href}`, noIndex: true };
   if (/<urlset[\s>]/.test(index.text)) {
-    return { paths: [...new Set(sitemapLocs(index.text).map((loc) => decodedPath(new URL(loc))))].sort() };
+    return {
+      paths: [...new Set(sitemapLocs(index.text).map((loc) => decodedPath(new URL(loc))))].sort(),
+    };
   }
   const listed = sitemapLocs(index.text).map((loc) => new URL(loc));
-  if (listed.length === 0) return { problem: `${index.url.href} isn't a sitemap, or lists no sitemaps` };
+  if (listed.length === 0)
+    return { problem: `${index.url.href} isn't a sitemap, or lists no sitemaps` };
   const ownOrigins = new Set([indexUrl.origin, index.url.origin]);
   const sitemapUrls = listed.filter((url) => ownOrigins.has(url.origin));
   if (sitemapUrls.length === 0) {
-    const origins = [...new Set(listed.map((url) => url.origin))].join(', ');
-    return { problem: `${index.url.href} lists no sitemaps on ${[...ownOrigins].join(' or ')}, only on ${origins}` };
+    const origins = [...new Set(listed.map((url) => url.origin))].join(", ");
+    return {
+      problem: `${index.url.href} lists no sitemaps on ${[...ownOrigins].join(" or ")}, only on ${origins}`,
+    };
   }
 
   const paths: string[] = [];
@@ -148,7 +163,7 @@ export async function collectSitemapPaths(indexUrl: URL, read: ReadSitemap): Pro
 
 /** Where a sitemap was built. The build output doesn't include `base`, so it's stripped from the URL's path. */
 export function sitemapFile(outDir: string, url: URL, base: string): string {
-  const prefix = base.endsWith('/') ? base : `${base}/`;
+  const prefix = base.endsWith("/") ? base : `${base}/`;
   const path = decodeURIComponent(url.pathname);
   return join(outDir, path.startsWith(prefix) ? path.slice(prefix.length) : path);
 }
@@ -168,7 +183,9 @@ async function fetchProductionPaths(indexUrl: URL): Promise<SitemapPaths> {
     return await collectSitemapPaths(indexUrl, fetchText);
   } catch (error) {
     // Offline, timed out, or the domain doesn't resolve yet.
-    return { problem: `couldn't reach ${indexUrl.href} (${error instanceof Error ? error.message : String(error)})` };
+    return {
+      problem: `couldn't reach ${indexUrl.href} (${error instanceof Error ? error.message : String(error)})`,
+    };
   }
 }
 
@@ -177,9 +194,14 @@ async function fetchProductionPaths(indexUrl: URL): Promise<SitemapPaths> {
  * still served even if the sitemap no longer lists it, such as a page made `noindex`.
  */
 export async function isBuilt(outDir: string, path: string, base: string): Promise<boolean> {
-  const prefix = stripTrailingSlash(base) === '/' ? '' : stripTrailingSlash(base);
-  const relative = stripTrailingSlash(path.startsWith(`${prefix}/`) ? path.slice(prefix.length) : path);
-  const candidates = [join(outDir, relative, 'index.html'), join(outDir, `${relative === '/' ? '/index' : relative}.html`)];
+  const prefix = stripTrailingSlash(base) === "/" ? "" : stripTrailingSlash(base);
+  const relative = stripTrailingSlash(
+    path.startsWith(`${prefix}/`) ? path.slice(prefix.length) : path,
+  );
+  const candidates = [
+    join(outDir, relative, "index.html"),
+    join(outDir, `${relative === "/" ? "/index" : relative}.html`),
+  ];
   for (const candidate of candidates) {
     try {
       await access(candidate);
@@ -221,52 +243,57 @@ export default function antiLinkrot(
 ): AstroIntegration {
   let astroRedirects: RegExp[] = [];
   let site: URL | undefined;
-  let base = '/';
+  let base = "/";
 
   return {
-    name: 'anti-linkrot',
+    name: "anti-linkrot",
     hooks: {
-      'astro:config:done': ({ config }) => {
+      "astro:config:done": ({ config }) => {
         site = config.site === undefined ? undefined : new URL(config.site);
         base = config.base;
         astroRedirects = parseAstroRedirects(config.redirects, base);
       },
-      'astro:build:done': async ({ dir, logger }) => {
+      "astro:build:done": async ({ dir, logger }) => {
         if (site === undefined) {
-          throw new Error("anti-linkrot: set `site` in the Astro config: it's where production's sitemap is fetched from.");
+          throw new Error(
+            "anti-linkrot: set `site` in the Astro config: it's where production's sitemap is fetched from.",
+          );
         }
         const outDir = fileURLToPath(dir);
-        const indexName = options.sitemapIndex ?? 'sitemap-index.xml';
-        const indexUrl = new URL(`${base.endsWith('/') ? base : `${base}/`}${indexName}`, site);
-        const productionIndexUrl = options.productionSitemap === undefined ? indexUrl : new URL(options.productionSitemap);
+        const indexName = options.sitemapIndex ?? "sitemap-index.xml";
+        const indexUrl = new URL(`${base.endsWith("/") ? base : `${base}/`}${indexName}`, site);
+        const productionIndexUrl =
+          options.productionSitemap === undefined ? indexUrl : new URL(options.productionSitemap);
 
         const current = await collectSitemapPaths(indexUrl, async (url) => {
           const text = await readIfExists(sitemapFile(outDir, url, base));
           return text === undefined ? undefined : { text, url };
         });
-        if ('problem' in current) {
+        if ("problem" in current) {
           throw new Error(
             `anti-linkrot: the build's sitemap can't be read (${current.problem}). Add @astrojs/sitemap before anti-linkrot in the Astro config.`,
           );
         }
 
         const production = await fetchProductionPaths(productionIndexUrl);
-        if ('problem' in production) {
+        if ("problem" in production) {
           if (options.strict === true && production.noIndex !== true) {
             throw new Error(
               [
                 `anti-linkrot: couldn't read production's sitemap: ${production.problem}.`,
-                'This build is strict (CI), so that fails it: CI should always be able to read production\'s sitemap.',
-                'If production blocks CI (bot protection, a login), exempt the sitemap files from it.',
-              ].join('\n'),
+                "This build is strict (CI), so that fails it: CI should always be able to read production's sitemap.",
+                "If production blocks CI (bot protection, a login), exempt the sitemap files from it.",
+              ].join("\n"),
             );
           }
-          logger.warn(`Couldn't read production's sitemap: ${production.problem}. Nothing was checked.`);
+          logger.warn(
+            `Couldn't read production's sitemap: ${production.problem}. Nothing was checked.`,
+          );
           return;
         }
 
-        const redirectsFile = await readIfExists(join(outDir, '_redirects'));
-        const redirects = [...parseRedirectsFile(redirectsFile ?? ''), ...astroRedirects];
+        const redirectsFile = await readIfExists(join(outDir, "_redirects"));
+        const redirects = [...parseRedirectsFile(redirectsFile ?? ""), ...astroRedirects];
         const missing: string[] = [];
         for (const path of findMissingPaths(production.paths, current.paths, redirects)) {
           if (!(await isBuilt(outDir, path, base))) missing.push(path);
@@ -277,12 +304,14 @@ export default function antiLinkrot(
               `anti-linkrot: ${missing.length} page(s) in production's sitemap are gone, and nothing redirects them:`,
               ...missing.map((path) => `  ${path}`),
               'Add a redirect for each (in public/_redirects, such as "/old-path/ /new-path/ 301"), or bring the page back.',
-              'A page that still exists but is only server-rendered now (prerender = false) needs no redirect: add it to the sitemap with customPages instead.',
+              "A page that still exists but is only server-rendered now (prerender = false) needs no redirect: add it to the sitemap with customPages instead.",
               "If they were added to main since this branch was made, run `git fetch` and rebase onto origin/main, then push again (re-running a pull request's workflow rebuilds the same merge).",
-            ].join('\n'),
+            ].join("\n"),
           );
         }
-        logger.info(`All ${production.paths.length} pages in production's sitemap are still listed or redirected.`);
+        logger.info(
+          `All ${production.paths.length} pages in production's sitemap are still listed or redirected.`,
+        );
       },
     },
   };

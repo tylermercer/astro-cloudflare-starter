@@ -11,13 +11,13 @@ opt-in: false
 
 Brings the core packages up to versions that work together, and that `0016-satteri-markdown` needs:
 
-| Package | From | To |
-| --- | --- | --- |
-| `astro` | 7.2 | `^7.4.14` |
-| `@astrojs/cloudflare` | 14.2 | `^14.4.10` |
-| `wrangler` | 4.125 | `^4.170.0` |
-| `@astrojs/markdown-remark` (if used) | 7.2 | `^7.3.10` |
-| Node.js (`.nvmrc`) | 22.12 | 24 |
+| Package                              | From  | To         |
+| ------------------------------------ | ----- | ---------- |
+| `astro`                              | 7.2   | `^7.4.14`  |
+| `@astrojs/cloudflare`                | 14.2  | `^14.4.10` |
+| `wrangler`                           | 4.125 | `^4.170.0` |
+| `@astrojs/markdown-remark` (if used) | 7.2   | `^7.3.10`  |
+| Node.js (`.nvmrc`)                   | 22.12 | 24         |
 
 They have to move together: adapter 14.2 imports an export Astro 7.4 removed (`beginContentEntryCollection`), adapter 14.4's Vite plugin refuses wrangler older than 4.168, and Markdown packages built for a different Astro minor version fail `astro check` with a long "`MarkdownProcessor<...>` is not assignable" error, because two copies of `@astrojs/internal-helpers` end up installed. Astro 7.4 also needs Node.js 22.23.4 or later, and refuses to run on older versions; CI reads the version from `.nvmrc`.
 

@@ -1,11 +1,11 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import logCommitHash from './logCommitHash';
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import logCommitHash from "./logCommitHash";
 
-describe('logCommitHash', () => {
+describe("logCommitHash", () => {
   const originalEnv = import.meta.env.PUBLIC_COMMIT_HASH;
 
   beforeEach(() => {
-    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, "log").mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -17,15 +17,15 @@ describe('logCommitHash', () => {
     }
   });
 
-  it('logs the truncated version when PUBLIC_COMMIT_HASH is defined', () => {
-    import.meta.env.PUBLIC_COMMIT_HASH = '1234567890abcdef';
+  it("logs the truncated version when PUBLIC_COMMIT_HASH is defined", () => {
+    import.meta.env.PUBLIC_COMMIT_HASH = "1234567890abcdef";
     logCommitHash();
-    expect(console.log).toHaveBeenCalledWith('Version: 12345678');
+    expect(console.log).toHaveBeenCalledWith("Version: 12345678");
   });
 
-  it('logs [no version] when PUBLIC_COMMIT_HASH is undefined', () => {
+  it("logs [no version] when PUBLIC_COMMIT_HASH is undefined", () => {
     delete import.meta.env.PUBLIC_COMMIT_HASH;
     logCommitHash();
-    expect(console.log).toHaveBeenCalledWith('Version: [no version]');
+    expect(console.log).toHaveBeenCalledWith("Version: [no version]");
   });
 });

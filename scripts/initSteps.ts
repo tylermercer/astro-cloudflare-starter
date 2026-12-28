@@ -123,7 +123,8 @@ export function recipeRevision(markdown: string): number {
   const value = /^revision:\s*(\S+)\s*$/m.exec(frontmatter)?.[1];
   if (value === undefined) return 1;
   const revision = Number(value);
-  if (!Number.isInteger(revision) || revision < 1) throw new Error(`A recipe's revision must be a whole number from 1 up, not "${value}".`);
+  if (!Number.isInteger(revision) || revision < 1)
+    throw new Error(`A recipe's revision must be a whole number from 1 up, not "${value}".`);
   return revision;
 }
 
@@ -134,7 +135,9 @@ export function recipeRevision(markdown: string): number {
 export function createManifest(recipes: { id: string; revision: number }[]): AstroflareManifest {
   return {
     template: TEMPLATE_REPO_URL,
-    recipes: Object.fromEntries(recipes.map(({ id, revision }) => [id, { status: "applied" as const, revision }])),
+    recipes: Object.fromEntries(
+      recipes.map(({ id, revision }) => [id, { status: "applied" as const, revision }]),
+    ),
   };
 }
 
@@ -190,7 +193,10 @@ export function setWorkersDevHost(siteTs: string, host: string): string {
 export function setSiteUrl(astroConfig: string, url: string): string {
   const pattern = /^(\s*site:\s*)(['"]).*?\2,/m;
   if (!pattern.test(astroConfig)) throw new Error("Found no `site:` line in the Astro config.");
-  return astroConfig.replace(pattern, (_, prefix: string, quote: string) => `${prefix}${quote}${url}${quote},`);
+  return astroConfig.replace(
+    pattern,
+    (_, prefix: string, quote: string) => `${prefix}${quote}${url}${quote},`,
+  );
 }
 
 /** The command that opens a URL in the default browser on this platform. */

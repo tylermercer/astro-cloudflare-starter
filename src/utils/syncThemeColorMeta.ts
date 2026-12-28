@@ -1,5 +1,5 @@
 /** The custom property whose color the browser's UI should match: the page background. */
-export const THEME_COLOR_PROPERTY = '--gray-1';
+export const THEME_COLOR_PROPERTY = "--gray-1";
 
 /**
  * Sets `<meta name="theme-color">` (which colors the browser's toolbar and status bar on mobile)
@@ -19,8 +19,8 @@ export default function syncThemeColorMeta(doc: Document = document): void {
 
   let meta = doc.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (!meta) {
-    meta = doc.createElement('meta');
-    meta.name = 'theme-color';
+    meta = doc.createElement("meta");
+    meta.name = "theme-color";
     doc.head.append(meta);
   }
   meta.content = color;

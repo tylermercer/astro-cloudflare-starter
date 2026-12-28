@@ -21,7 +21,15 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { checkAddedPatches, diffPathspecs, isExcluded, parsePatch, parsePatchId, siteVersion, type AddedPatch } from "./patches.ts";
+import {
+  checkAddedPatches,
+  diffPathspecs,
+  isExcluded,
+  parsePatch,
+  parsePatchId,
+  siteVersion,
+  type AddedPatch,
+} from "./patches.ts";
 import { recipeRevision } from "../scripts/initSteps.ts";
 import { TEMPLATE_MARKED_FILES } from "../scripts/initSteps.ts";
 
@@ -57,7 +65,15 @@ function siteTree(rev: string): string {
 
 /** The diff from `from` to `to` that a site would want: see the comment at the top. */
 function siteDiff(from: string, to: string): string {
-  return git(["diff", "--full-index", "--binary", siteTree(from), siteTree(to), "--", ...diffPathspecs()]);
+  return git([
+    "diff",
+    "--full-index",
+    "--binary",
+    siteTree(from),
+    siteTree(to),
+    "--",
+    ...diffPathspecs(),
+  ]);
 }
 
 const { values, positionals } = parseArgs({
@@ -77,43 +93,72 @@ function fail(message: string): never {
 
 function makePatch(id: string) {
   const parsed = parsePatchId(id);
-  if (!parsed) fail(`Expected a recipe id such as 0027-some-feature, or a revision such as 0027-some-feature.r2, not "${id}".`);
+  if (!parsed)
+    fail(
+      `Expected a recipe id such as 0027-some-feature, or a revision such as 0027-some-feature.r2, not "${id}".`,
+    );
   const recipePath = `upgrades/${parsed.recipe}.md`;
   if (!existsSync(recipePath)) fail(`There's no ${recipePath}. Write the recipe first.`);
   const revision = recipeRevision(readFileSync(recipePath, "utf-8"));
   if (parsed.revision > 1 && parsed.revision !== revision) {
-    fail(`${recipePath} is at revision ${revision}. Set its revision to ${parsed.revision} and describe it under Revisions first.`);
+    fail(
+      `${recipePath} is at revision ${revision}. Set its revision to ${parsed.revision} and describe it under Revisions first.`,
+    );
   }
 
   const to = values.to;
   const from = values.from ?? git(["merge-base", "origin/main", to]).trim();
   const patch = siteDiff(from, to);
-  if (!patch) fail(`Nothing changed between ${from} and ${to} outside the paths and blocks patches leave out.`);
+  if (!patch)
+    fail(
+      `Nothing changed between ${from} and ${to} outside the paths and blocks patches leave out.`,
+    );
 
   const uncommitted = lines(git(["status", "--porcelain", "--", ...diffPathspecs()]));
   if (uncommitted.length > 0) {
-    console.warn(`These uncommitted changes aren't in the patch, which is made from commits:\n${uncommitted.join("\n")}`);
+    console.warn(
+      `These uncommitted changes aren't in the patch, which is made from commits:\n${uncommitted.join("\n")}`,
+    );
   }
 
   writeFileSync(`upgrades/${id}.patch`, patch);
   console.log(`Wrote upgrades/${id}.patch (${from.slice(0, 7)}..${to}), changing:`);
   for (const file of parsePatch(patch)) {
-    console.log(`  ${file.status.padEnd(8)} ${file.oldPath === file.newPath ? file.newPath : `${file.oldPath} -> ${file.newPath}`}`);
+    console.log(
+      `  ${file.status.padEnd(8)} ${file.oldPath === file.newPath ? file.newPath : `${file.oldPath} -> ${file.newPath}`}`,
+    );
   }
-  const marked = lines(git(["diff", "--name-only", from, to, "--", ...TEMPLATE_MARKED_FILES])).filter((path) => !isExcluded(path));
+  const marked = lines(
+    git(["diff", "--name-only", from, to, "--", ...TEMPLATE_MARKED_FILES]),
+  ).filter((path) => !isExcluded(path));
   if (marked.length > 0) {
-    console.log(`Diffed without their template-only blocks, as init.ts leaves them: ${marked.join(", ")}`);
+    console.log(
+      `Diffed without their template-only blocks, as init.ts leaves them: ${marked.join(", ")}`,
+    );
   }
 }
 
 function check() {
   const mergeBase = git(["merge-base", values.base, "HEAD"]).trim();
   const patchFiles = (filter: string) =>
-    lines(git(["diff", "--name-only", "--no-renames", `--diff-filter=${filter}`, mergeBase, "HEAD", "--", "upgrades/*.patch"]));
+    lines(
+      git([
+        "diff",
+        "--name-only",
+        "--no-renames",
+        `--diff-filter=${filter}`,
+        mergeBase,
+        "HEAD",
+        "--",
+        "upgrades/*.patch",
+      ]),
+    );
 
   const problems: string[] = [];
   for (const path of patchFiles("DM")) {
-    problems.push(`${path} is already on ${values.base}, and patches are append-only: revise the recipe with a new revision patch instead.`);
+    problems.push(
+      `${path} is already on ${values.base}, and patches are append-only: revise the recipe with a new revision patch instead.`,
+    );
   }
 
   const added: AddedPatch[] = patchFiles("A").map((path) => ({
@@ -123,7 +168,10 @@ function check() {
   if (added.length > 0) {
     // Compared as a site would have them: a file the PR changes only inside template-only blocks
     // needs no patch, and a patch isn't stale for a change inside one.
-    const changed = parsePatch(siteDiff(mergeBase, "HEAD")).flatMap((file) => [file.oldPath, file.newPath]);
+    const changed = parsePatch(siteDiff(mergeBase, "HEAD")).flatMap((file) => [
+      file.oldPath,
+      file.newPath,
+    ]);
     const head = siteTree("HEAD");
     const headBlob = (path: string) => {
       try {
@@ -144,7 +192,11 @@ function check() {
         " (with --from and --to if the PR has more than one).",
     );
   }
-  console.log(added.length > 0 ? `Checked ${added.map(({ id }) => `${id}.patch`).join(", ")}.` : "No patches added.");
+  console.log(
+    added.length > 0
+      ? `Checked ${added.map(({ id }) => `${id}.patch`).join(", ")}.`
+      : "No patches added.",
+  );
 }
 
 if (values.check) {
@@ -152,5 +204,7 @@ if (values.check) {
 } else if (positionals.length === 1 && positionals[0]) {
   makePatch(positionals[0]);
 } else {
-  fail("Usage: node upgrades/make-patch.ts <recipe-id>[.r<N>] [--from <rev>] [--to <rev>] | --check [--base <rev>]");
+  fail(
+    "Usage: node upgrades/make-patch.ts <recipe-id>[.r<N>] [--from <rev>] [--to <rev>] | --check [--base <rev>]",
+  );
 }

@@ -21,14 +21,18 @@ async function checkDependencies() {
   try {
     await $`pnpm --version`.quiet();
   } catch (e) {
-    throw new Error("pnpm is not installed. Please install it with 'npm install -g pnpm' or visit https://pnpm.io/installation");
+    throw new Error(
+      "pnpm is not installed. Please install it with 'npm install -g pnpm' or visit https://pnpm.io/installation",
+    );
   }
 
   try {
     await $`gh --version`.quiet();
     await $`gh auth status`.quiet();
   } catch (e) {
-    throw new Error("GitHub CLI (gh) is not installed or not authenticated. Please run 'brew install gh' and 'gh auth login'.");
+    throw new Error(
+      "GitHub CLI (gh) is not installed or not authenticated. Please run 'brew install gh' and 'gh auth login'.",
+    );
   }
 }
 
@@ -52,28 +56,28 @@ async function main() {
   const siteName = prompt("Enter your site's display name (e.g. My Recipes):");
   if (!siteName) throw new Error("Site name is required.");
 
-  const siteDescription = prompt("Describe the site in one sentence (for search results and link previews):");
+  const siteDescription = prompt(
+    "Describe the site in one sentence (for search results and link previews):",
+  );
   if (!siteDescription) throw new Error("Site description is required.");
 
   const cfSubdomain = prompt("Enter your Cloudflare Workers subdomain:", "tmercer");
   if (!cfSubdomain) throw new Error("Cloudflare subdomain is required.");
 
-  const themeColor = prompt("Enter a theme color Hex code (e.g. #CC5500, you can change this later):", "#CC5500");
+  const themeColor = prompt(
+    "Enter a theme color Hex code (e.g. #CC5500, you can change this later):",
+    "#CC5500",
+  );
   if (!themeColor) throw new Error("Theme color is required.");
 
   const deployUrl = workersDevUrl(newProjectName, cfSubdomain);
 
   console.log(`\x1b[34m[1/6]\x1b[0m Customizing project...`);
-  
+
   const workflows = readdirSync("./.github/workflows")
     .filter((name) => name.endsWith(".yml"))
     .map((name) => `./.github/workflows/${name}`);
-  const filesToUpdate = [
-    "./wrangler.jsonc",
-    ...workflows,
-    "./package.json",
-    "./astro.config.ts"
-  ];
+  const filesToUpdate = ["./wrangler.jsonc", ...workflows, "./package.json", "./astro.config.ts"];
 
   for (const path of filesToUpdate) {
     try {
@@ -102,19 +106,27 @@ async function main() {
       setWorkersDevHost(
         siteContent
           .replace(/SITE_NAME = ".*";/, `SITE_NAME = ${JSON.stringify(siteName)};`)
-          .replace(/SITE_DESCRIPTION = ".*";/, `SITE_DESCRIPTION = ${JSON.stringify(siteDescription)};`),
+          .replace(
+            /SITE_DESCRIPTION = ".*";/,
+            `SITE_DESCRIPTION = ${JSON.stringify(siteDescription)};`,
+          ),
         workersDevHost(newProjectName, cfSubdomain),
       ),
     );
   } catch (e) {
-    console.warn(`Could not update the site name, description and workers.dev host in src/site.ts, skipping...`);
+    console.warn(
+      `Could not update the site name, description and workers.dev host in src/site.ts, skipping...`,
+    );
   }
 
   // Update theme color
   try {
     const themePath = "./src/styles/theme.scss";
     const themeContent = readFileSync(themePath, "utf-8");
-    writeFileSync(themePath, themeContent.replace(/\$themeColor:\s*#[0-9a-fA-F]{3,6};/, `$themeColor: ${themeColor};`));
+    writeFileSync(
+      themePath,
+      themeContent.replace(/\$themeColor:\s*#[0-9a-fA-F]{3,6};/, `$themeColor: ${themeColor};`),
+    );
   } catch (e) {
     console.warn(`Could not update theme color in src/styles/theme.scss, skipping...`);
   }
@@ -126,7 +138,9 @@ async function main() {
     }
     await $`pnpm generate-pwa-assets`.quiet();
   } catch (e) {
-    console.warn(`Could not recolor the icons; change the color in public/favicon.svg and run pnpm generate-pwa-assets.`);
+    console.warn(
+      `Could not recolor the icons; change the color in public/favicon.svg and run pnpm generate-pwa-assets.`,
+    );
   }
 
   // Remove what only matters while maintaining the template, and record which upgrade recipes
@@ -134,11 +148,15 @@ async function main() {
   try {
     cleanUpTemplate();
   } catch (e) {
-    console.warn(`Could not remove the template's own files and instructions: ${e instanceof Error ? e.message : e}`);
+    console.warn(
+      `Could not remove the template's own files and instructions: ${e instanceof Error ? e.message : e}`,
+    );
   }
 
   // 3. Create the Worker, so the deploy token can be scoped to it
-  console.log(`\x1b[34m[2/6]\x1b[0m Building and deploying the Worker from here, so the deploy token can be scoped to it...`);
+  console.log(
+    `\x1b[34m[2/6]\x1b[0m Building and deploying the Worker from here, so the deploy token can be scoped to it...`,
+  );
   try {
     await $`pnpm exec wrangler whoami`.quiet();
   } catch {
@@ -149,14 +167,16 @@ async function main() {
   await $`pnpm exec varlock-wrangler deploy`;
 
   // 4. Cloudflare Credentials
-  console.log(`\x1b[34m[3/6]\x1b[0m Please create a Cloudflare API token for deploying ${newProjectName}:`);
+  console.log(
+    `\x1b[34m[3/6]\x1b[0m Please create a Cloudflare API token for deploying ${newProjectName}:`,
+  );
   let stepNumber = 0;
   for (const step of workerTokenSteps(newProjectName)) {
     // Indented lines are notes on the step before them, not steps of their own.
     console.log(step.startsWith(" ") ? `      ${step}` : `      ${++stepNumber}. ${step}`);
   }
 
-  if (prompt("Press Enter to open the Cloudflare Dashboard (or 's' to skip):") !== 's') {
+  if (prompt("Press Enter to open the Cloudflare Dashboard (or 's' to skip):") !== "s") {
     await $`${openCommand(process.platform)} ${CF_ACCOUNT_TOKENS_URL}`.quiet();
   }
 
@@ -180,7 +200,7 @@ async function main() {
   console.log(`\x1b[34m[6/6]\x1b[0m Waiting for deployment at ${deployUrl}...`);
 
   const startTime = Date.now();
-  const timeout = 5 * 60 * 1000; 
+  const timeout = 5 * 60 * 1000;
   let isLive = false;
 
   while (Date.now() - startTime < timeout) {
@@ -195,7 +215,7 @@ async function main() {
     } catch (e) {
       // Worker not live or DNS not propagated
     }
-    await new Promise(r => setTimeout(r, 5000));
+    await new Promise((r) => setTimeout(r, 5000));
   }
 
   console.log("\n");
@@ -213,11 +233,17 @@ async function main() {
 }
 
 function printNextSteps() {
-  console.log(`Your site includes every Astroflare feature. To remove any you don't need, ask your`);
+  console.log(
+    `Your site includes every Astroflare feature. To remove any you don't need, ask your`,
+  );
   console.log(`coding agent, for example: "Remove the service worker and offline page."`);
-  console.log(`To bring in features added to Astroflare later, ask it to follow upgrades/README.md`);
+  console.log(
+    `To bring in features added to Astroflare later, ask it to follow upgrades/README.md`,
+  );
   console.log(`in ${TEMPLATE_REPO_URL}\n`);
-  console.log(`DESIGN.md describes the template's look. When you give the site its own, update it (or`);
+  console.log(
+    `DESIGN.md describes the template's look. When you give the site its own, update it (or`,
+  );
   console.log(`ask your coding agent to), so agents keep new pages consistent with it.\n`);
 }
 

@@ -13,14 +13,18 @@ export interface AuthAllowedHostsOptions {
  * server, localhost. Links point at whichever of these the request came to, so a sign-in started on
  * a preview finishes there. A request to any other host gets an error rather than a link to it.
  */
-export default function authAllowedHosts({ siteUrl, workersDevHost, includeLocal }: AuthAllowedHostsOptions): string[] {
+export default function authAllowedHosts({
+  siteUrl,
+  workersDevHost,
+  includeLocal,
+}: AuthAllowedHostsOptions): string[] {
   const hosts = new Set<string>();
   if (siteUrl) hosts.add(new URL(siteUrl).host);
   hosts.add(workersDevHost);
   hosts.add(`*-${workersDevHost}`);
   if (includeLocal) {
-    hosts.add('localhost:*');
-    hosts.add('*.localhost:*');
+    hosts.add("localhost:*");
+    hosts.add("*.localhost:*");
   }
   return [...hosts];
 }

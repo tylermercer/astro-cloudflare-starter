@@ -7,12 +7,12 @@ type Env = Record<string, string | undefined>;
 
 /** True when the variable is set to anything except an empty string or "false". */
 function isSet(value: string | undefined): boolean {
-  return Boolean(value && value !== 'false');
+  return Boolean(value && value !== "false");
 }
 
 /** True when CI is building (`CI`, which GitHub Actions always sets). */
 export function isCiBuild(env: Env = process.env): boolean {
-  return isSet(env['CI']);
+  return isSet(env["CI"]);
 }
 
 /**
@@ -22,15 +22,15 @@ export function isCiBuild(env: Env = process.env): boolean {
  * is down. Set that only for as long as the outage lasts.
  */
 export function isStrictLinkCheckBuild(env: Env = process.env): boolean {
-  return isCiBuild(env) && !isClaudeBuild(env) && env['ANTI_LINKROT_STRICT'] !== 'false';
+  return isCiBuild(env) && !isClaudeBuild(env) && env["ANTI_LINKROT_STRICT"] !== "false";
 }
 
 /** True when building a pull request's preview deploy (`IS_PR_DEPLOY`). */
 export function isPrDeployBuild(env: Env = process.env): boolean {
-  return isSet(env['IS_PR_DEPLOY']);
+  return isSet(env["IS_PR_DEPLOY"]);
 }
 
 /** True when a coding agent is building to check its work (`CLAUDE_ENV`). */
 export function isClaudeBuild(env: Env = process.env): boolean {
-  return isSet(env['CLAUDE_ENV']);
+  return isSet(env["CLAUDE_ENV"]);
 }

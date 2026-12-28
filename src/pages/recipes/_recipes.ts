@@ -2,7 +2,7 @@
  * The template's upgrade recipes (upgrades/*.md), for the pages in this folder. This folder only
  * exists in the template: `init.ts` deletes it, with upgrades/, when a site is made from it.
  */
-import { TEMPLATE_REPO_URL } from '../../../scripts/initSteps';
+import { TEMPLATE_REPO_URL } from "../../../scripts/initSteps";
 
 export interface RecipeMeta {
   id: string;
@@ -46,7 +46,7 @@ export function recipeMeta(frontmatter: Record<string, unknown>): RecipeMeta {
     added: dateOnly(frontmatter.added),
     requires: toList(frontmatter.requires),
     assumes: toList(frontmatter.assumes),
-    optIn: frontmatter['opt-in'] === true,
+    optIn: frontmatter["opt-in"] === true,
   };
 }
 
@@ -70,10 +70,10 @@ export function linkRecipeHtml(html: string, ids: ReadonlySet<string>): string {
       ids.has(id) ? `<a href="/recipes/${id}/">${match}</a>` : match,
     )
     .replace(/href="(?![a-z][a-z0-9+.-]*:|#|\/)([^"]*)"/g, (_match, href: string) => {
-      const [path = '', hash] = href.split('#');
-      const id = path.replace(/^\.\//, '').replace(/\.md$/, '');
-      if (ids.has(id)) return `href="/recipes/${id}/${hash ? `#${hash}` : ''}"`;
-      return `href="${TEMPLATE_REPO_URL}/blob/main/upgrades/${href.replace(/^\.\//, '')}"`;
+      const [path = "", hash] = href.split("#");
+      const id = path.replace(/^\.\//, "").replace(/\.md$/, "");
+      if (ids.has(id)) return `href="/recipes/${id}/${hash ? `#${hash}` : ""}"`;
+      return `href="${TEMPLATE_REPO_URL}/blob/main/upgrades/${href.replace(/^\.\//, "")}"`;
     });
 }
 
@@ -81,9 +81,17 @@ export function linkRecipeHtml(html: string, ids: ReadonlySet<string>): string {
  * Every recipe, in number order. `patchPaths` are the paths of the patches in upgrades/, such as
  * `../../../upgrades/0027-some-feature.patch`.
  */
-export async function loadRecipes(modules: Record<string, RecipeModule>, patchPaths: string[] = []): Promise<Recipe[]> {
-  const patchIds = new Set(patchPaths.map((path) => path.replace(/^.*\//, '').replace(/\.patch$/, '')));
-  const metas = Object.values(modules).map((module) => ({ module, meta: recipeMeta(module.frontmatter) }));
+export async function loadRecipes(
+  modules: Record<string, RecipeModule>,
+  patchPaths: string[] = [],
+): Promise<Recipe[]> {
+  const patchIds = new Set(
+    patchPaths.map((path) => path.replace(/^.*\//, "").replace(/\.patch$/, "")),
+  );
+  const metas = Object.values(modules).map((module) => ({
+    module,
+    meta: recipeMeta(module.frontmatter),
+  }));
   const ids = new Set(metas.map(({ meta }) => meta.id));
   const recipes = await Promise.all(
     metas.map(async ({ module, meta }) => ({

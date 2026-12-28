@@ -52,6 +52,7 @@ The options live in `src/markdownOptions.ts`, shared by `astro.config.mjs` and a
   ```
 
   Use it with `mdastPlugins: [satteriEmDashes()]` and `smartPunctuation: { quotes: true, ellipses: true, dashes: false }`.
+
 - **MDX:** `@astrojs/mdx` uses the processor too. Components auto-imported into MDX by a remark plugin need a Sätteri version (Innerhelm has one in `src/plugins/satteri/auto-import.ts`).
 - **Code blocks:** Sätteri highlights with Shiki like Astro's default, so `shikiConfig` carries over. Plugins that change code blocks must be mdast plugins, since Shiki runs before hast plugins.
 - **A plugin can't be ported yet:** keep remark (record the recipe `declined`, with the reason) rather than lose the behavior.

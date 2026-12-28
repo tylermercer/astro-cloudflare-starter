@@ -1,13 +1,13 @@
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { getFileSystemBufferCache } from 'lib/cache/BufferCache';
-import OgImageRenderer from 'lib/og-image/OgImageRenderer';
-import { generateRadixColors } from 'lib/plugins/sass/radix-ui-colors/generateRadixColors';
-import { OG_IMAGE_DIMENSIONS } from '@utils/ogImagePath';
-import { SITE_NAME, THEME_COLOR } from '../../../site';
-import OgImage from './OgImage.astro';
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { getFileSystemBufferCache } from "lib/cache/BufferCache";
+import OgImageRenderer from "lib/og-image/OgImageRenderer";
+import { generateRadixColors } from "lib/plugins/sass/radix-ui-colors/generateRadixColors";
+import { OG_IMAGE_DIMENSIONS } from "@utils/ogImagePath";
+import { SITE_NAME, THEME_COLOR } from "../../../site";
+import OgImage from "./OgImage.astro";
 // The template's source goes into each image's cache key, so editing it renders the images again.
-import templateSource from './OgImage.astro?raw';
+import templateSource from "./OgImage.astro?raw";
 
 // Satori reads .woff, .ttf and .otf, but not the .woff2 the site loads, so the images use
 // Fontsource's static files, read from node_modules when the images are rendered at build time.
@@ -15,13 +15,13 @@ const require = createRequire(import.meta.url);
 const font = (file: string) => readFileSync(require.resolve(`@fontsource/figtree/files/${file}`));
 
 /** The same as `$grayColor` in src/styles/theme.scss. */
-const GRAY_COLOR = '#8b8d98';
+const GRAY_COLOR = "#8b8d98";
 
 const { accentScale, grayScale } = generateRadixColors({
-  appearance: 'light',
+  appearance: "light",
   accent: THEME_COLOR,
   gray: GRAY_COLOR,
-  background: '#ffffff',
+  background: "#ffffff",
 });
 
 /**
@@ -43,13 +43,13 @@ export const OG_IMAGE_COLORS = {
  * keeps between builds and prunes) until its text, the template, the site's name or its colors
  * change.
  */
-const renderer = new OgImageRenderer(getFileSystemBufferCache('og-images', './assets-cache/'), {
+const renderer = new OgImageRenderer(getFileSystemBufferCache("og-images", "./assets-cache/"), {
   component: OgImage,
-  keySlug: 'og',
+  keySlug: "og",
   dimensions: OG_IMAGE_DIMENSIONS,
   fonts: [
-    { name: 'Figtree', data: font('figtree-latin-400-normal.woff'), weight: 400, style: 'normal' },
-    { name: 'Figtree', data: font('figtree-latin-700-normal.woff'), weight: 700, style: 'normal' },
+    { name: "Figtree", data: font("figtree-latin-400-normal.woff"), weight: 400, style: "normal" },
+    { name: "Figtree", data: font("figtree-latin-700-normal.woff"), weight: 700, style: "normal" },
   ],
   images: {},
 });

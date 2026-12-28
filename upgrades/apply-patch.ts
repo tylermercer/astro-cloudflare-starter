@@ -20,7 +20,15 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { failedPaths, isMarkedFile, parsePatch, parsePatchId, siteVersion, templateMentions, type PatchFile } from "./patches.ts";
+import {
+  failedPaths,
+  isMarkedFile,
+  parsePatch,
+  parsePatchId,
+  siteVersion,
+  templateMentions,
+  type PatchFile,
+} from "./patches.ts";
 
 const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf-8" }).trim();
 
@@ -33,7 +41,8 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: { template: { type: "string", default: fileURLToPath(new URL("..", import.meta.url)) } },
 });
-if (positionals.length !== 1) fail("Usage: node <template>/upgrades/apply-patch.ts <recipe-id>[.r<N>] [--template <dir>]");
+if (positionals.length !== 1)
+  fail("Usage: node <template>/upgrades/apply-patch.ts <recipe-id>[.r<N>] [--template <dir>]");
 
 const id = (positionals[0] ?? "").replace(/\.(patch|md)$/, "").replace(/^.*\//, "");
 const template = realpathSync(resolve(values.template));
@@ -54,7 +63,9 @@ if (realpathSync(site) === git("-C", template, "rev-parse", "--show-toplevel")) 
   fail("Run this from inside the site, not the template.");
 }
 if (git("status", "--porcelain", "--untracked-files=no")) {
-  fail("The site has uncommitted changes. Commit them first: each recipe should be its own commit.");
+  fail(
+    "The site has uncommitted changes. Commit them first: each recipe should be its own commit.",
+  );
 }
 
 // The patch names the versions of each file it starts and ends at; the site's repository needs them
@@ -78,12 +89,19 @@ function addSiteVersion(file: PatchFile) {
   if (!before || !isMarkedFile(file.oldPath)) return;
   const has = spawnSync("git", ["cat-file", "-e", before]).status === 0;
   if (has) return;
-  const commits = git("-C", template, "log", "--format=%H", "--", file.oldPath).split("\n").filter(Boolean);
+  const commits = git("-C", template, "log", "--format=%H", "--", file.oldPath)
+    .split("\n")
+    .filter(Boolean);
   for (const commit of commits) {
-    const show = spawnSync("git", ["-C", template, "show", `${commit}:${file.oldPath}`], { encoding: "utf-8" });
+    const show = spawnSync("git", ["-C", template, "show", `${commit}:${file.oldPath}`], {
+      encoding: "utf-8",
+    });
     if (show.status !== 0) continue;
     const text = siteVersion(file.oldPath, show.stdout);
-    const hash = spawnSync("git", ["hash-object", "--stdin"], { input: text, encoding: "utf-8" }).stdout.trim();
+    const hash = spawnSync("git", ["hash-object", "--stdin"], {
+      input: text,
+      encoding: "utf-8",
+    }).stdout.trim();
     if (hash === before) {
       spawnSync("git", ["hash-object", "-w", "--stdin"], { input: text, encoding: "utf-8" });
       return;
@@ -102,7 +120,8 @@ while (result.status !== 0) {
     excluded.add(path);
     // Leave out both sides of a rename.
     for (const file of files) {
-      if (file.oldPath === path || file.newPath === path) excluded.add(file.oldPath).add(file.newPath);
+      if (file.oldPath === path || file.newPath === path)
+        excluded.add(file.oldPath).add(file.newPath);
     }
   }
   if (files.every((file) => excluded.has(file.newPath))) break;
@@ -111,7 +130,9 @@ while (result.status !== 0) {
 }
 
 const applied = files.filter((file) => !excluded.has(file.newPath) && !excluded.has(file.oldPath));
-const conflicted = new Set(git("diff", "--name-only", "--diff-filter=U").split("\n").filter(Boolean));
+const conflicted = new Set(
+  git("diff", "--name-only", "--diff-filter=U").split("\n").filter(Boolean),
+);
 if (result.status !== 0 && conflicted.size === 0 && applied.length > 0) {
   fail(`git apply failed:\n${result.stderr}`);
 }

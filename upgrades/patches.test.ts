@@ -69,7 +69,13 @@ Kcmb1QWB>pF
 describe("parsePatch", () => {
   it("reads each file's paths, versions and status", () => {
     expect(parsePatch(SAMPLE)).toEqual<PatchFile[]>([
-      { oldPath: "src/my file.ts", newPath: "src/my file.ts", before: A, after: B, status: "modified" },
+      {
+        oldPath: "src/my file.ts",
+        newPath: "src/my file.ts",
+        before: A,
+        after: B,
+        status: "modified",
+      },
       { oldPath: "new.ts", newPath: "new.ts", before: undefined, after: C, status: "added" },
       { oldPath: "gone.ts", newPath: "gone.ts", before: A, after: undefined, status: "deleted" },
       { oldPath: "old.ts", newPath: "renamed.ts", before: B, after: C, status: "renamed" },
@@ -87,7 +93,9 @@ describe("templateMentions", () => {
   });
 
   it("only looks in the files given", () => {
-    expect(templateMentions(SAMPLE, new Set(["new.ts"]))).toEqual([{ path: "new.ts", line: 'const color = "#cc5500";' }]);
+    expect(templateMentions(SAMPLE, new Set(["new.ts"]))).toEqual([
+      { path: "new.ts", line: 'const color = "#cc5500";' },
+    ]);
   });
 });
 
@@ -134,7 +142,9 @@ describe("checkAddedPatches", () => {
 
   it("passes when the patches match the head and cover the PR", () => {
     const patches = [{ id: "0027-x", files: [file("a.ts", B), file("gone.ts", undefined)] }];
-    expect(checkAddedPatches(patches, ["a.ts", "gone.ts", "upgrades/0027-x.md", "AGENTS.md"], headBlob)).toEqual([]);
+    expect(
+      checkAddedPatches(patches, ["a.ts", "gone.ts", "upgrades/0027-x.md", "AGENTS.md"], headBlob),
+    ).toEqual([]);
   });
 
   it("finds a stale file, a deleted file the PR still has and a file missing from the patches", () => {
@@ -165,12 +175,24 @@ describe("checkAddedPatches", () => {
 
 describe("parsePatchId", () => {
   it("reads a recipe's patch as revision 1, and a revision's patch by its suffix", () => {
-    expect(parsePatchId("0005-wrangler-config")).toEqual({ recipe: "0005-wrangler-config", revision: 1 });
-    expect(parsePatchId("0005-wrangler-config.r2")).toEqual({ recipe: "0005-wrangler-config", revision: 2 });
+    expect(parsePatchId("0005-wrangler-config")).toEqual({
+      recipe: "0005-wrangler-config",
+      revision: 1,
+    });
+    expect(parsePatchId("0005-wrangler-config.r2")).toEqual({
+      recipe: "0005-wrangler-config",
+      revision: 2,
+    });
   });
 
   it("refuses anything else, including an explicit .r1", () => {
-    for (const id of ["0005-wrangler-config.r1", "0005-wrangler-config.r0", "5-short", "0005-x.patch", "0005-x.rtwo"]) {
+    for (const id of [
+      "0005-wrangler-config.r1",
+      "0005-wrangler-config.r0",
+      "5-short",
+      "0005-x.patch",
+      "0005-x.rtwo",
+    ]) {
       expect(parsePatchId(id), id).toBeUndefined();
     }
   });
@@ -201,7 +223,11 @@ describe("make-patch.ts and apply-patch.ts", () => {
     GIT_COMMITTER_EMAIL: "test@example.com",
   };
   const git = (cwd: string, ...args: string[]) =>
-    execFileSync("git", ["-c", "init.defaultBranch=main", ...args], { cwd, env, encoding: "utf-8" }).trim();
+    execFileSync("git", ["-c", "init.defaultBranch=main", ...args], {
+      cwd,
+      env,
+      encoding: "utf-8",
+    }).trim();
   const write = (dir: string, files: Record<string, string | undefined>) => {
     for (const [path, content] of Object.entries(files)) {
       if (content === undefined) {
@@ -236,7 +262,10 @@ describe("make-patch.ts and apply-patch.ts", () => {
   const template = join(root, "template");
   mkdirSync(template);
   git(template, "init", "-q");
-  write(template, { ...base, "scripts/initSteps.ts": readFileSync(join(here, "../scripts/initSteps.ts"), "utf-8") });
+  write(template, {
+    ...base,
+    "scripts/initSteps.ts": readFileSync(join(here, "../scripts/initSteps.ts"), "utf-8"),
+  });
   for (const name of ["patches.ts", "make-patch.ts", "apply-patch.ts"]) {
     write(template, { [`upgrades/${name}`]: readFileSync(join(here, name), "utf-8") });
   }
@@ -256,10 +285,18 @@ describe("make-patch.ts and apply-patch.ts", () => {
   it("makes a patch without the excluded paths or template-only blocks", () => {
     const result = node(template, "upgrades/make-patch.ts", "0001-feature", "--from", baseCommit);
     expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toContain("Diffed without their template-only blocks, as init.ts leaves them: src/layouts/Base.astro");
+    expect(result.stdout).toContain(
+      "Diffed without their template-only blocks, as init.ts leaves them: src/layouts/Base.astro",
+    );
     const patch = readFileSync(join(template, "upgrades/0001-feature.patch"), "utf-8");
     const files = parsePatch(patch);
-    expect(files.map((file) => file.newPath)).toEqual(["src/a.ts", "src/b.ts", "src/gone.ts", "src/layouts/Base.astro", "src/new.ts"]);
+    expect(files.map((file) => file.newPath)).toEqual([
+      "src/a.ts",
+      "src/b.ts",
+      "src/gone.ts",
+      "src/layouts/Base.astro",
+      "src/new.ts",
+    ]);
     expect(patch).toContain("+<nav>Site nav</nav>");
     expect(patch).not.toContain("template-only");
     expect(patch).not.toContain("recipes");
@@ -271,7 +308,9 @@ describe("make-patch.ts and apply-patch.ts", () => {
     expect(passed.status, passed.stderr).toBe(0);
 
     // A change only inside a template-only block is nothing a site would get.
-    write(template, { "src/layouts/Base.astro": layout("All the recipes", "<nav>Site nav</nav>\n") });
+    write(template, {
+      "src/layouts/Base.astro": layout("All the recipes", "<nav>Site nav</nav>\n"),
+    });
     commit(template, "template-only tweak");
     const stillPassed = node(template, "upgrades/make-patch.ts", "--check", "--base", baseCommit);
     expect(stillPassed.status, stillPassed.stderr).toBe(0);
