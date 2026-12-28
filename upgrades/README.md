@@ -35,11 +35,11 @@ The site records which recipes it has in `astroflare.json` at its root, with the
 
 An older entry is just the status (`"0002-gitignore-agent-folders": "applied"`), which means revision 1. Leave those as they are, and write the full form when you apply or revise the recipe. A declined recipe has no revision.
 
-| Status | Meaning |
-| --- | --- |
-| `applied` | The site has the feature as the recipe describes it. |
+| Status                | Meaning                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------------- |
+| `applied`             | The site has the feature as the recipe describes it.                                    |
 | `applied-differently` | The site has the feature in its own form. Later recipes that build on it need adapting. |
-| `declined` | The site doesn't want the feature. Don't offer it again unless asked. |
+| `declined`            | The site doesn't want the feature. Don't offer it again unless asked.                   |
 
 If the file doesn't exist, the site predates it. Create it: for each recipe, run its **Already has it?** check against the site and record `applied` or `applied-differently`, at the recipe's current revision, with a note for the person on what's different. Leave out recipes the site doesn't have, except where **Already has it?** says to record the recipe `declined` because it can't apply to the site (such as `0004-lib-submodule-update` for a site with no `lib` submodule).
 
@@ -53,7 +53,7 @@ List every recipe that isn't in `astroflare.json`, in number order, with its tit
 
 Work on a new branch. For each chosen recipe, in number order:
 
-Apart from `0000-pages-to-workers`, recipes are numbered in the order they were written, which isn't always the order their needs allow: a few need packages that a later recipe upgrades (`0006-astro-sessions-off` needs Astro 7.2, which `0015-upgrade-to-astro-7-4` brings). When a recipe says it needs a later one, or its check fails for that reason, apply the later recipe first and say so in your report.
+Apart from `0000-pages-to-workers`, recipes are numbered in the order they were written, which isn't always the order their needs allow: a few need packages that a later recipe upgrades (`0006-astro-sessions-off` needs Astro 7.2, which `0015-upgrade-to-astro-7-4` brings). When a recipe says it needs a later one, or its check fails for that reason, apply the later recipe first and say so in your report. Another exception is `0032-format-on-commit`, which formats the whole site: its step 9 says which revisions of earlier recipes come before it and which after.
 
 A recipe the site has at an older revision needs only what changed since: follow [Bringing a recipe up to date](#bringing-a-recipe-up-to-date) instead.
 
@@ -105,7 +105,7 @@ For a revision's patch, give its id: `NNNN-slug.r2`.
 It fetches the template's objects into the site's repository (no branch, nothing merged), so git has the versions of each file the patch starts from, and applies the patch with `git apply --3way`. Then it reports:
 
 - **Applied cleanly:** the site had these files as the template did. Review them like any other change.
-- **Applied with conflicts:** the site changed the same lines. Resolve the conflict markers, keeping the site's changes and what the recipe is for, and `git add` each file. A file the site has reformatted (tabs for spaces, say) conflicts as a whole: take the site's side, and make the patch's change in it by hand.
+- **Applied with conflicts:** the site changed the same lines. Resolve the conflict markers, keeping the site's changes and what the recipe is for, and `git add` each file. A file the site has reformatted (tabs for spaces, say) conflicts as a whole: take the site's side, and make the patch's change in it by hand. The template has been formatted with oxfmt since `0032-format-on-commit`, so expect this when a site is formatted and the patch is older than that, or the other way round. In a formatted site, run `pnpm fmt` afterwards.
 - **Left out:** files the site moved or deleted, or (for a file the patch adds) already has. Make those changes by hand, from the recipe's Steps and the patch itself.
 - **Lines naming the template:** its project name (`astroflare`), Workers subdomain (`tmercer`) or theme color (`#CC5500`), which `init.ts` replaced in the site with its own. Change them to the site's, where they differ: a site on the template's Cloudflare account has the same subdomain.
 
@@ -117,29 +117,29 @@ Without Node 24, the same thing by hand: `git fetch <template> HEAD`, then `git 
 
 Each recipe's `assumes` lists what the site has to have for the recipe to apply. An empty list means any site. The terms:
 
-| Term | Meaning |
-| --- | --- |
-| `astro` | The site is built with Astro. |
-| `cloudflare-pages` | It deploys to Cloudflare Pages. Only `0000-pages-to-workers` assumes it, and moves the site to Workers. |
-| `cloudflare-workers` | It deploys to Cloudflare Workers with `@astrojs/cloudflare` and wrangler. |
-| `github-actions` | Its CI runs on GitHub Actions. |
-| `pnpm` | Its scripts and CI use pnpm. Other package managers usually just need the commands translated; only recipes that write pnpm into scripts, workflows or shell scripts list it. |
-| `lib-submodule` | It has the shared `lib` git submodule (tylermercer/utils). |
-| `claude-code` | Its contributors use Claude Code. |
+| Term                 | Meaning                                                                                                                                                                       |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `astro`              | The site is built with Astro.                                                                                                                                                 |
+| `cloudflare-pages`   | It deploys to Cloudflare Pages. Only `0000-pages-to-workers` assumes it, and moves the site to Workers.                                                                       |
+| `cloudflare-workers` | It deploys to Cloudflare Workers with `@astrojs/cloudflare` and wrangler.                                                                                                     |
+| `github-actions`     | Its CI runs on GitHub Actions.                                                                                                                                                |
+| `pnpm`               | Its scripts and CI use pnpm. Other package managers usually just need the commands translated; only recipes that write pnpm into scripts, workflows or shell scripts list it. |
+| `lib-submodule`      | It has the shared `lib` git submodule (tylermercer/utils).                                                                                                                    |
+| `claude-code`        | Its contributors use Claude Code.                                                                                                                                             |
 
 ## Template conventions
 
 Recipes are written against the template's layout. A site that differs has equivalents; use them, and don't add the template's structure just to match.
 
-| When a recipe says | In the template | In another site |
-| --- | --- | --- |
-| The site's constants | `src/site.ts`: `SITE_NAME`, `SITE_DESCRIPTION`, `THEME_COLOR` | Wherever the site keeps its name and metadata (a config file, a content collection). |
-| The base layout | `src/layouts/Base.astro`, which writes `<head>` for every page | The layout or head component every page goes through. |
-| A util | `src/utils/<name>.ts`, one function per file, imported as `@utils/<name>`, tested in `<name>.test.ts` beside it | The site's helpers folder and import style. |
-| Color tokens | The Radix scales generated in `src/styles/theme.scss`: `--gray-1` to `--gray-12` and `--primary-1` to `--primary-12` | The site's custom properties for the same roles (page background, text, accent). |
-| The environment helpers | `src/utils/env.ts`, from `0008-environment-helpers` | The site's own checks, or `import.meta.env.DEV` for "running locally". |
-| Tests | Vitest, `pnpm test`, finding `*.test.ts` files anywhere | The site's test runner. If it has none, ask the person whether to add Vitest (copy `vitest.config.ts`) or skip the tests. If its config sets `test.include`, add the folders of the tests a recipe brings (such as `scripts/**`). |
-| Layout and utility classes | `l-*` and `u-*` classes from `src/styles/` (`l-stack`, `u-guttered-lg`, `u-muted`) | The site's own classes. Check each class in markup a recipe copies against the site's CSS: a class with the same name may do something else. |
+| When a recipe says         | In the template                                                                                                      | In another site                                                                                                                                                                                                                   |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The site's constants       | `src/site.ts`: `SITE_NAME`, `SITE_DESCRIPTION`, `THEME_COLOR`                                                        | Wherever the site keeps its name and metadata (a config file, a content collection).                                                                                                                                              |
+| The base layout            | `src/layouts/Base.astro`, which writes `<head>` for every page                                                       | The layout or head component every page goes through.                                                                                                                                                                             |
+| A util                     | `src/utils/<name>.ts`, one function per file, imported as `@utils/<name>`, tested in `<name>.test.ts` beside it      | The site's helpers folder and import style.                                                                                                                                                                                       |
+| Color tokens               | The Radix scales generated in `src/styles/theme.scss`: `--gray-1` to `--gray-12` and `--primary-1` to `--primary-12` | The site's custom properties for the same roles (page background, text, accent).                                                                                                                                                  |
+| The environment helpers    | `src/utils/env.ts`, from `0008-environment-helpers`                                                                  | The site's own checks, or `import.meta.env.DEV` for "running locally".                                                                                                                                                            |
+| Tests                      | Vitest, `pnpm test`, finding `*.test.ts` files anywhere                                                              | The site's test runner. If it has none, ask the person whether to add Vitest (copy `vitest.config.ts`) or skip the tests. If its config sets `test.include`, add the folders of the tests a recipe brings (such as `scripts/**`). |
+| Layout and utility classes | `l-*` and `u-*` classes from `src/styles/` (`l-stack`, `u-guttered-lg`, `u-muted`)                                   | The site's own classes. Check each class in markup a recipe copies against the site's CSS: a class with the same name may do something else.                                                                                      |
 
 ## Writing a recipe
 

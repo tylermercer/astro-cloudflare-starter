@@ -56,9 +56,11 @@ describe("git hooks", { timeout: 30_000 }, () => {
     repo = path.join(dir, "repo");
     fs.mkdirSync(repo);
     run(repo, "git", "init", "-q", "-b", "main");
-    for (const file of [".githooks", "scripts/git-hooks", "oxfmt.config.ts"]) {
+    for (const file of [".githooks", "scripts/git-hooks"]) {
       fs.cpSync(path.join(ROOT, file), path.join(repo, file), { recursive: true });
     }
+    // Not the project's own config, so its style and ignored paths don't matter here.
+    write(repo, "oxfmt.config.ts", 'export default { ignorePatterns: ["migrations/**"] };\n');
     write(repo, ".gitignore", "node_modules\n");
     write(repo, "package.json", '{ "type": "module" }\n');
     run(repo, "git", "add", "-A");
