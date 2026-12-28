@@ -79,10 +79,14 @@ jobs:
         run: |
           # The branch slugified, as in scripts/set-pr-demo-path.sh.
           slug=$(echo "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g; s/--*/-/g; s/^-//; s/-$//')
-          # The page the PR comment links to, if set with `pnpm set-pr-demo-path`.
+          # What `pnpm set-pr-demo-path` set for this branch, if anything: the page the PR comment
+          # links to, and variables for the build and deploy steps. Other branches' files, left on
+          # main by merged PRs, are ignored. Bash reads the file, so it handles quotes and comments.
+          env_file=".env.pr-deploy.${slug}"
           demo_path=""
-          if [[ -f ".env.pr-deploy.${slug}" ]]; then
-            demo_path=$(sed -n 's/^PR_DEPLOY_DEMO_PATH=//p' ".env.pr-deploy.${slug}" | tr -d '"' | head -1)
+          if [[ -f "$env_file" ]]; then
+            demo_path=$(source "./$env_file" && echo "$PR_DEPLOY_DEMO_PATH")
+            echo "env_file=${env_file}" >> $GITHUB_OUTPUT
           fi
           if [[ -n "$demo_path" && "$demo_path" != /* ]]; then
             echo "::warning::Ignoring PR_DEPLOY_DEMO_PATH '${demo_path}': it must start with /"
@@ -112,7 +116,14 @@ jobs:
           # variables > Actions > Variables) to let builds through while production's sitemap can't
           # be read, such as during an outage. Delete it afterwards. See src/utils/buildEnv.ts.
           ANTI_LINKROT_STRICT: ${{ vars.ANTI_LINKROT_STRICT }}
+          PR_ENV_FILE: ${{ steps.extract_vars.outputs.env_file }}
         run: |
+          # The variables this branch sets for its own preview, over the ones CI sets.
+          if [[ -n "$PR_ENV_FILE" ]]; then
+            set -a
+            source "./$PR_ENV_FILE"
+            set +a
+          fi
           pnpm build
           # Drop cache entries no build has used in 30 days, before the cache is saved.
           pnpm prune-assets-cache || echo "::warning::Pruning assets-cache failed"
@@ -127,6 +138,12 @@ jobs:
         # secrets, which the built Worker needs.
         run: |
           set -o pipefail
+          # The branch's own variables again, so the Worker gets the values the build had.
+          if [[ -n "$PR_ENV_FILE" ]]; then
+            set -a
+            source "./$PR_ENV_FILE"
+            set +a
+          fi
           pnpm exec varlock-wrangler preview --name "${PREVIEW_NAME}" --json
           url=$(jq -r 'select(.type == "preview") | (.preview_urls, .deployment_urls) | if type == "array" then .[0] else . end | strings' "$WRANGLER_OUTPUT_FILE_PATH" | head -1)
           if [ -z "$url" ]; then
@@ -135,6 +152,7 @@ jobs:
           fi
           echo "url=${url%/}" >> $GITHUB_OUTPUT
         env:
+          PR_ENV_FILE: ${{ steps.extract_vars.outputs.env_file }}
           PREVIEW_NAME: ${{ steps.extract_vars.outputs.preview_name }}
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.ndjson
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
