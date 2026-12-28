@@ -3,13 +3,18 @@
  * icons. The icons are generated from public/favicon.svg by pwa-assets.config.ts.
  */
 export const MANIFEST_ICONS = [
-  { src: '/pwa-64x64.png', sizes: '64x64', type: 'image/png' },
-  { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-  { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' },
-  { src: '/maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+  { src: "/pwa-64x64.png", sizes: "64x64", type: "image/png" },
+  { src: "/pwa-192x192.png", sizes: "192x192", type: "image/png" },
+  { src: "/pwa-512x512.png", sizes: "512x512", type: "image/png" },
+  { src: "/maskable-icon-512x512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
 ] as const;
 
-export default function webManifest({ name, description, themeColor, backgroundColor }: {
+export default function webManifest({
+  name,
+  description,
+  themeColor,
+  backgroundColor,
+}: {
   name: string;
   description: string;
   /** Colors the installed app's title bar. */
@@ -21,9 +26,9 @@ export default function webManifest({ name, description, themeColor, backgroundC
     name,
     short_name: name,
     description,
-    start_url: '/',
-    scope: '/',
-    display: 'standalone',
+    start_url: "/",
+    scope: "/",
+    display: "standalone",
     theme_color: themeColor,
     background_color: backgroundColor,
     icons: MANIFEST_ICONS,

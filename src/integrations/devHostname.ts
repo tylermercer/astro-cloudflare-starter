@@ -1,4 +1,4 @@
-import type { AstroIntegration } from 'astro';
+import type { AstroIntegration } from "astro";
 
 /** The dev server's address under the site's own name, such as `http://astroflare.localhost:4321/`. */
 export function devUrl(name: string, port: number): string {
@@ -14,10 +14,12 @@ export function devUrl(name: string, port: number): string {
  */
 export default function devHostname(name: string): AstroIntegration {
   return {
-    name: 'dev-hostname',
+    name: "dev-hostname",
     hooks: {
-      'astro:server:start': ({ address, logger }) => {
-        logger.info(`Open ${devUrl(name, address.port)} to keep this site's cookies and storage separate from other projects.`);
+      "astro:server:start": ({ address, logger }) => {
+        logger.info(
+          `Open ${devUrl(name, address.port)} to keep this site's cookies and storage separate from other projects.`,
+        );
       },
     },
   };

@@ -6,7 +6,7 @@
  * - `pr`: a pull request's preview deploy, built with `IS_PR_DEPLOY=true`.
  * - `production`: any other build.
  */
-export type AppMode = 'local' | 'claude' | 'pr' | 'production';
+export type AppMode = "local" | "claude" | "pr" | "production";
 
 export interface AppModeInputs {
   /** `import.meta.env.DEV` */
@@ -19,8 +19,8 @@ export interface AppModeInputs {
 
 /** Decides the app mode. Earlier checks win: a dev server is always `local`. */
 export default function getAppMode({ isDev, claudeEnv, prDeploy }: AppModeInputs): AppMode {
-  if (isDev) return 'local';
-  if (claudeEnv) return 'claude';
-  if (prDeploy) return 'pr';
-  return 'production';
+  if (isDev) return "local";
+  if (claudeEnv) return "claude";
+  if (prDeploy) return "pr";
+  return "production";
 }

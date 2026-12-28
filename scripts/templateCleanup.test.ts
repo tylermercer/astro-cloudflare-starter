@@ -23,8 +23,14 @@ describe("cleanUpTemplate", () => {
     write("src/pages/recipes/index.astro", "");
     write(".github/workflows/template-cleanup.yml", "");
     write("scripts/check-template-cleanup.ts", "");
-    write("AGENTS.md", "# Agent Instructions\n\n<!-- template-only:start -->\nTemplate notes\n<!-- template-only:end -->\n");
-    write("src/layouts/Base.astro", "<nav>\n<!-- template-only:start -->\n<a href=\"/recipes/\">Recipes</a>\n<!-- template-only:end -->\n</nav>\n");
+    write(
+      "AGENTS.md",
+      "# Agent Instructions\n\n<!-- template-only:start -->\nTemplate notes\n<!-- template-only:end -->\n",
+    );
+    write(
+      "src/layouts/Base.astro",
+      '<nav>\n<!-- template-only:start -->\n<a href="/recipes/">Recipes</a>\n<!-- template-only:end -->\n</nav>\n',
+    );
     write(
       "src/pages/index.astro",
       "---\n// template-only:start\nimport RecipePrompts from './recipes/_RecipePrompts.astro';\n// template-only:end\n---\n<main>\n<!-- template-only:start -->\n<RecipePrompts />\n<!-- template-only:end -->\n</main>\n",

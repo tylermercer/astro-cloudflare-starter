@@ -11,9 +11,9 @@ on:
       - synchronize
       - reopened
     paths-ignore:
-      - 'README.md'
-      - 'design-docs/**'
-      - 'upgrades/**'
+      - "README.md"
+      - "design-docs/**"
+      - "upgrades/**"
 
 # A new push to the PR cancels the deploy of the one before it.
 concurrency:
@@ -31,7 +31,7 @@ jobs:
     # reads them twice: when building, and when deploying, to upload them to the Worker.
     env:
       PUBLIC_COMMIT_HASH: ${{ github.event.pull_request.head.sha }}
-      IS_PR_DEPLOY: 'true'
+      IS_PR_DEPLOY: "true"
 
     steps:
       - name: Record workflow start time
@@ -64,7 +64,7 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          node-version-file: '.nvmrc'
+          node-version-file: ".nvmrc"
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v2

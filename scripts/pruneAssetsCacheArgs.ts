@@ -11,13 +11,16 @@ export function parsePruneArgs(argv: string[]): PruneArgs {
   let dryRun = false;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === '--dry-run') {
+    if (arg === "--dry-run") {
       dryRun = true;
-    } else if (arg === '--days') {
+    } else if (arg === "--days") {
       days = Number(argv[++i]);
-      if (!Number.isFinite(days) || days < 0) throw new Error('--days needs a number of days, like 30');
+      if (!Number.isFinite(days) || days < 0)
+        throw new Error("--days needs a number of days, like 30");
     } else {
-      throw new Error(`Unknown option ${arg}. Usage: pnpm prune-assets-cache [--days <n>] [--dry-run]`);
+      throw new Error(
+        `Unknown option ${arg}. Usage: pnpm prune-assets-cache [--days <n>] [--dry-run]`,
+      );
     }
   }
   return { days, dryRun };

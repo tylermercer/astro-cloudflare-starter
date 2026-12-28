@@ -9,9 +9,9 @@ on:
     branches:
       - main
     paths-ignore:
-      - 'README.md'
-      - 'design-docs/**'
-      - 'upgrades/**'
+      - "README.md"
+      - "design-docs/**"
+      - "upgrades/**"
   workflow_dispatch: # Allows running this workflow manually
   # To rebuild every day (for example, to publish posts dated in the future once their date
   # arrives), uncomment this. 15:00 UTC is morning in the Americas.
@@ -61,7 +61,7 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          node-version-file: '.nvmrc'
+          node-version-file: ".nvmrc"
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v2

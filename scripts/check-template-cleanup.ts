@@ -7,7 +7,9 @@ import { setSiteUrl } from "./initSteps";
 import { cleanUpTemplate } from "./templateCleanup";
 
 if (!process.env.CI) {
-  console.error("This deletes the template's own files; it only runs in CI (set CI=true to override).");
+  console.error(
+    "This deletes the template's own files; it only runs in CI (set CI=true to override).",
+  );
   process.exit(1);
 }
 
@@ -19,6 +21,9 @@ cleanUpTemplate();
 // doesn't resolve would fail it, since CI builds are strict.)
 writeFileSync(
   "astro.config.ts",
-  setSiteUrl(readFileSync("astro.config.ts", "utf-8"), "https://template-cleanup-check.tmercer.workers.dev"),
+  setSiteUrl(
+    readFileSync("astro.config.ts", "utf-8"),
+    "https://template-cleanup-check.tmercer.workers.dev",
+  ),
 );
 console.log("Removed the template-only files and blocks.");

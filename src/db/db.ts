@@ -2,10 +2,10 @@
  * The site's D1 database, for server code only: it reads the binding from `cloudflare:workers`,
  * which prerendered pages (built in Node) don't have.
  */
-import { env } from 'cloudflare:workers';
-import type { D1Database } from '@cloudflare/workers-types';
-import { drizzle } from 'drizzle-orm/d1';
-import { schema } from './schema';
+import { env } from "cloudflare:workers";
+import type { D1Database } from "@cloudflare/workers-types";
+import { drizzle } from "drizzle-orm/d1";
+import { schema } from "./schema";
 
 /**
  * The D1 database bound as `DB` in wrangler.jsonc, or undefined while there's no such binding. The

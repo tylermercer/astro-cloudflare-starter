@@ -50,32 +50,39 @@ optional: false
 ---
 
 ## What and why
+
 Two or three sentences: what the site gains, and why it's done this way.
 
 ## Already has it?
+
 How to tell, including when the site did it differently. For example:
 the PR workflow runs `wrangler preview --name`, and `astro.config` has
 `session: false` at the top level. Treat a site that does the same thing
 another way as having it, and say what's different.
 
 ## Reference files
+
 - `.github/workflows/pr-deploy.yml`: the deploy step and URL parsing
 - `astro.config.mjs`: `session: false`, with its comment
 - `wrangler.jsonc`: `workers_dev`, `preview_urls`, `previews`
 
 ## Steps
+
 1. ...
 
 ## Adapting it
+
 Known ways sites differ and what to do about each: an extra Worker entry,
 a custom domain or none, `wrangler.toml` instead of `.jsonc`, ...
 
 ## Check
+
 Commands to run and what should happen: `pnpm check`, `pnpm test`,
 `pnpm build`, and for this recipe, that `dist/` contains no `SESSION`
 binding in its generated wrangler config.
 
 ## AGENTS.md
+
 The section to add to or change in the site's AGENTS.md, so later
 agents know the feature is there.
 ```
@@ -136,16 +143,19 @@ That rule, and anything else about maintaining the template, only makes sense in
 
   ```markdown
   <!-- template-only:start -->
+
   ## Maintaining the template
 
   - Any PR that adds or changes a feature a site would want adds a recipe
     to `upgrades/` in the same PR (see `upgrades/README.md`).
   - Recipes are append-only. ...
   - When `init.ts` starts touching a new file, ...
+
   <!-- template-only:end -->
   ```
 
   `init.ts` deletes everything from each start marker to its end marker, including the markers. Any file can use the markers, but AGENTS.md is the one that needs them now. The README's template-only parts (such as "Use this repo as a template") could use them later.
+
 - **It deletes `upgrades/` and the template's `design-docs/`.** A site reads recipes from the template, so a local copy would only go stale, and the template's design docs describe the template's decisions, not the site's. It leaves an empty `design-docs/` folder for the site's own.
 - **It writes `astroflare.json`** with every recipe marked `applied`.
 - **Its closing message** says how to trim and update the site:
@@ -176,34 +186,34 @@ Running an upgrade on each, after the first few recipes exist, should show wheth
 
 Each recipe is built on its own branch, stacked on the one before. At the bottom are `recipes/setup` (the `upgrades/` README, the recipe test, and the `init.ts` changes) and `recipes/design-refresh` (a new look for the template, with Figtree and recipe 0001 for Fontaine). The visual design itself has no recipe, since each site has its own.
 
-| Recipe | Port list item |
-| --- | --- |
-| `0001-metric-matched-font-fallbacks` | 9 (with the design refresh) |
-| `0002-gitignore-agent-folders` | 14 |
-| `0003-claude-settings-deny-env` | 15 |
-| `0004-lib-submodule-update` | 4 (submodule) |
-| `0005-wrangler-config-refresh` | 11 (`wrangler.jsonc`) |
-| `0006-astro-sessions-off` | 2 |
-| `0007-type-checking` | 11 (`astro check`, `wrangler types`) |
-| `0008-environment-helpers` | 11 (env helpers) |
-| `0009-feature-flags` | 11 (flags) |
-| `0010-production-workflow` | 1 |
-| `0011-pr-deploy-workflow` | 1, 2 |
-| `0012-pr-deploy-duration` | 1 |
-| `0013-pr-demo-path` | 3 |
-| `0014-prune-assets-cache` | 4 |
-| `0015-upgrade-to-astro-7-4` | (needed by Sätteri) |
-| `0016-satteri-markdown` | 5 |
-| `0017-page-metadata` | 7 |
-| `0018-theme-color-meta` | 7 |
-| `0019-structured-data` | 6 |
-| `0020-robots-ai-crawlers` | 8 |
-| `0021-pwa-icons-manifest` | 8 |
-| `0022-sitemap` | 8 |
-| `0023-dev-hostname` | 10 |
-| `0024-service-worker-offline` | 12 |
-| `0025-worktree-script` | 13 |
-| `0026-agents-md-conventions` | 16 |
+| Recipe                               | Port list item                       |
+| ------------------------------------ | ------------------------------------ |
+| `0001-metric-matched-font-fallbacks` | 9 (with the design refresh)          |
+| `0002-gitignore-agent-folders`       | 14                                   |
+| `0003-claude-settings-deny-env`      | 15                                   |
+| `0004-lib-submodule-update`          | 4 (submodule)                        |
+| `0005-wrangler-config-refresh`       | 11 (`wrangler.jsonc`)                |
+| `0006-astro-sessions-off`            | 2                                    |
+| `0007-type-checking`                 | 11 (`astro check`, `wrangler types`) |
+| `0008-environment-helpers`           | 11 (env helpers)                     |
+| `0009-feature-flags`                 | 11 (flags)                           |
+| `0010-production-workflow`           | 1                                    |
+| `0011-pr-deploy-workflow`            | 1, 2                                 |
+| `0012-pr-deploy-duration`            | 1                                    |
+| `0013-pr-demo-path`                  | 3                                    |
+| `0014-prune-assets-cache`            | 4                                    |
+| `0015-upgrade-to-astro-7-4`          | (needed by Sätteri)                  |
+| `0016-satteri-markdown`              | 5                                    |
+| `0017-page-metadata`                 | 7                                    |
+| `0018-theme-color-meta`              | 7                                    |
+| `0019-structured-data`               | 6                                    |
+| `0020-robots-ai-crawlers`            | 8                                    |
+| `0021-pwa-icons-manifest`            | 8                                    |
+| `0022-sitemap`                       | 8                                    |
+| `0023-dev-hostname`                  | 10                                   |
+| `0024-service-worker-offline`        | 12                                   |
+| `0025-worktree-script`               | 13                                   |
+| `0026-agents-md-conventions`         | 16                                   |
 
 Left for later: `agent-build` (no content collection yet), and the optional features (keeping a site out of search engines, saving every page offline, serving only on a custom domain).
 

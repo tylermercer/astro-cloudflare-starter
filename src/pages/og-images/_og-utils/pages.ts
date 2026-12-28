@@ -1,4 +1,4 @@
-import { SITE_DESCRIPTION, SITE_NAME } from '../../../site';
+import { SITE_DESCRIPTION, SITE_NAME } from "../../../site";
 
 /** A page that gets its own Open Graph image, with the text to put on it. */
 export interface OgImagePage {
@@ -17,6 +17,6 @@ let pages: Promise<OgImagePage[]> | undefined;
  * `/posts/${post.id}/`, title: post.data.title, description: post.data.description }))`.
  */
 export function ogImagePages(): Promise<OgImagePage[]> {
-  pages ??= Promise.resolve([{ pathname: '/', title: SITE_NAME, description: SITE_DESCRIPTION }]);
+  pages ??= Promise.resolve([{ pathname: "/", title: SITE_NAME, description: SITE_DESCRIPTION }]);
   return pages;
 }

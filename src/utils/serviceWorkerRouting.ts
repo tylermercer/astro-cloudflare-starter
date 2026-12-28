@@ -9,22 +9,22 @@
  */
 export const CACHE_NAMES = {
   /** The offline page, the home page, and the stylesheets, scripts and fonts, fetched at install. */
-  PRECACHE: 'precache-v1',
+  PRECACHE: "precache-v1",
   /** Every page the reader opens, for reading offline. */
-  PAGES: 'pages-v1',
-  ASSETS: 'assets-v1',
+  PAGES: "pages-v1",
+  ASSETS: "assets-v1",
 } as const;
 
 /** The page the worker shows in place of a page that isn't cached while the network is down. */
-export const OFFLINE_PATH = '/offline/';
+export const OFFLINE_PATH = "/offline/";
 
 export type CacheStrategy =
   /** HTML pages: network first, falling back to the cached copy, then the offline page. */
-  | 'page'
+  | "page"
   /** Content-hashed build output under /_astro/: cache first, since a URL's bytes never change. */
-  | 'immutable'
+  | "immutable"
   /** Everything else on the site (icons, images, the manifest): network first, cache as fallback. */
-  | 'network-first';
+  | "network-first";
 
 /** The parts of a Request that routing looks at. */
 export interface RoutableRequest {
@@ -40,25 +40,32 @@ export interface RoutableRequest {
  * Which strategy the worker should use for a request, or undefined to let the browser handle it
  * untouched (non-GET, cross-origin, and the DevTools only-if-cached quirk).
  */
-export function cacheStrategyFor(request: RoutableRequest, origin: string): CacheStrategy | undefined {
-  if (request.method !== 'GET') return undefined;
+export function cacheStrategyFor(
+  request: RoutableRequest,
+  origin: string,
+): CacheStrategy | undefined {
+  if (request.method !== "GET") return undefined;
   // Chrome DevTools can issue these; fetching them from a worker throws.
-  if (request.cache === 'only-if-cached' && request.mode !== 'same-origin') return undefined;
+  if (request.cache === "only-if-cached" && request.mode !== "same-origin") return undefined;
 
   const url = new URL(request.url);
   if (url.origin !== origin) return undefined;
   // The browser fetches the worker script itself outside fetch events, but guard anyway so a
   // stale copy can't pin an old worker.
-  if (url.pathname === '/sw.js') return undefined;
+  if (url.pathname === "/sw.js") return undefined;
   // Server-rendered endpoints and account pages answer with live, per-visitor data, which
   // shouldn't be served stale or kept on the device after signing out.
   if (/^\/(api|account)(\/|$)/.test(url.pathname)) return undefined;
 
-  if (request.mode === 'navigate' || request.destination === 'document' || request.accept.includes('text/html')) {
-    return 'page';
+  if (
+    request.mode === "navigate" ||
+    request.destination === "document" ||
+    request.accept.includes("text/html")
+  ) {
+    return "page";
   }
-  if (url.pathname.startsWith('/_astro/')) return 'immutable';
-  return 'network-first';
+  if (url.pathname.startsWith("/_astro/")) return "immutable";
+  return "network-first";
 }
 
 /**
@@ -68,11 +75,11 @@ export function cacheStrategyFor(request: RoutableRequest, origin: string): Cach
  */
 export function pageCacheKeys(requestUrl: string): string[] {
   const url = new URL(requestUrl);
-  url.search = '';
-  url.hash = '';
+  url.search = "";
+  url.hash = "";
   const keys = [url.href];
-  if (!url.pathname.endsWith('/') && !/\.[a-z0-9]+$/i.test(url.pathname)) {
-    url.pathname += '/';
+  if (!url.pathname.endsWith("/") && !/\.[a-z0-9]+$/i.test(url.pathname)) {
+    url.pathname += "/";
     keys.push(url.href);
   }
   return keys;

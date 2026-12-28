@@ -1,8 +1,5 @@
-import {
-  defineConfig,
-  minimal2023Preset as preset,
-} from '@vite-pwa/assets-generator/config';
-import { THEME_COLOR } from './src/site.ts';
+import { defineConfig, minimal2023Preset as preset } from "@vite-pwa/assets-generator/config";
+import { THEME_COLOR } from "./src/site.ts";
 
 /**
  * Generates favicon.ico, the web app manifest's icons and the Apple touch icon from
@@ -12,7 +9,7 @@ import { THEME_COLOR } from './src/site.ts';
  */
 export default defineConfig({
   headLinkOptions: {
-    preset: '2023',
+    preset: "2023",
   },
   preset: {
     ...preset,
@@ -42,5 +39,5 @@ export default defineConfig({
       },
     },
   },
-  images: ['public/favicon.svg'],
+  images: ["public/favicon.svg"],
 });

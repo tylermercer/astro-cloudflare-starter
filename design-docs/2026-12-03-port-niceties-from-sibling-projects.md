@@ -10,13 +10,13 @@ Several sites started from this starter and have since picked up improvements th
 
 Paths are prefixed with the sibling repo they're in:
 
-| Prefix | Repo |
-| --- | --- |
-| `innerhelm:` | `../innerhelm` |
-| `personal:` | `../personal-website` |
-| `recipes:` | `../mercer-family-recipes-site` |
+| Prefix        | Repo                            |
+| ------------- | ------------------------------- |
+| `innerhelm:`  | `../innerhelm`                  |
+| `personal:`   | `../personal-website`           |
+| `recipes:`    | `../mercer-family-recipes-site` |
 | `quickshare:` | `../quickshare-durable-objects` |
-| `sotc:` | `../scriptures-of-the-chosen` |
+| `sotc:`       | `../scriptures-of-the-chosen`   |
 
 The personal website has already ported most of Innerhelm's improvements, fixing several of their problems along the way, so it's often the better source.
 

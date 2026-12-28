@@ -1,26 +1,26 @@
 import cloudflare from "@astrojs/cloudflare";
-import { defineConfig } from 'astro/config';
-import varlock from '@varlock/astro-integration';
-import { FontaineTransform } from 'fontaine';
-import { satteri } from '@astrojs/markdown-satteri';
-import sitemap from '@astrojs/sitemap';
+import { defineConfig } from "astro/config";
+import varlock from "@varlock/astro-integration";
+import { FontaineTransform } from "fontaine";
+import { satteri } from "@astrojs/markdown-satteri";
+import sitemap from "@astrojs/sitemap";
 import { generateRadixColorsSassFunctions } from "./lib/plugins/sass/radix-ui-colors/generateRadixColorsSassCustomFunction";
-import { markdownOptions } from './src/markdownOptions.ts';
-import isSitemapPage from './src/utils/isSitemapPage.ts';
-import devHostname from './src/integrations/devHostname.ts';
-import serviceWorker from './src/integrations/serviceWorker.ts';
-import antiLinkrot from './src/integrations/antiLinkrot.ts';
-import { isStrictLinkCheckBuild } from './src/utils/buildEnv.ts';
+import { markdownOptions } from "./src/markdownOptions.ts";
+import isSitemapPage from "./src/utils/isSitemapPage.ts";
+import devHostname from "./src/integrations/devHostname.ts";
+import serviceWorker from "./src/integrations/serviceWorker.ts";
+import antiLinkrot from "./src/integrations/antiLinkrot.ts";
+import { isStrictLinkCheckBuild } from "./src/utils/buildEnv.ts";
 
 // https://astro.build/config
 export default defineConfig({
   // The site's address, which canonical, sitemap and Open Graph URLs start with.
-  site: 'https://astroflare.tylermercer.net',
+  site: "https://astroflare.tylermercer.net",
   adapter: cloudflare({
     // Prerender static pages in Node rather than workerd, so build-time code can use Node: the
     // Open Graph images (src/pages/og-images/) render with sharp and read their fonts from disk.
     // Server-rendered routes still run in workerd.
-    prerenderEnvironment: 'node',
+    prerenderEnvironment: "node",
   }),
   integrations: [
     // Loads and checks the environment variables declared in .env.schema, and gives code typed
@@ -36,9 +36,9 @@ export default defineConfig({
     antiLinkrot({ strict: isStrictLinkCheckBuild() }),
     // Prints the dev server's address as astroflare.localhost, so this site's cookies and storage
     // don't mix with other projects'.
-    devHostname('astroflare'),
+    devHostname("astroflare"),
     // Builds the service worker (src/service-worker.ts), which keeps pages for offline reading.
-    serviceWorker({ src: './src/service-worker.ts' }),
+    serviceWorker({ src: "./src/service-worker.ts" }),
   ],
   // The site doesn't use Astro sessions. Without this, the Cloudflare adapter adds a SESSION KV
   // binding, which Workers Previews (`wrangler preview`) can't deploy because previews don't
@@ -66,23 +66,19 @@ export default defineConfig({
       FontaineTransform.vite({ fallbacks: {} }),
     ],
     ssr: {
-      external: [
-        'astro/container',
-        'crypto',
-        'fs',
-        'path',
-        'sharp',
-        'esbuild',
-      ].flatMap(id => [id, `node:${id}`]),
+      external: ["astro/container", "crypto", "fs", "path", "sharp", "esbuild"].flatMap((id) => [
+        id,
+        `node:${id}`,
+      ]),
     },
     css: {
       preprocessorOptions: {
         scss: {
           functions: {
-            ...generateRadixColorsSassFunctions
-          }
-        }
-      }
+            ...generateRadixColorsSassFunctions,
+          },
+        },
+      },
     },
   },
 });

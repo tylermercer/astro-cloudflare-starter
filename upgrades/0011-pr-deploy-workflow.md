@@ -2,7 +2,8 @@
 id: 0011-pr-deploy-workflow
 title: Deploy pull requests as Workers Previews from their own workflow
 added: 2026-12-03
-requires: [0006-astro-sessions-off, 0007-type-checking, 0008-environment-helpers, 0010-production-workflow]
+requires:
+  [0006-astro-sessions-off, 0007-type-checking, 0008-environment-helpers, 0010-production-workflow]
 assumes: [astro, cloudflare-workers, github-actions, pnpm]
 opt-in: false
 ---

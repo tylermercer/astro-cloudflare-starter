@@ -31,7 +31,7 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          node-version-file: '.nvmrc'
+          node-version-file: ".nvmrc"
 
       - name: Check the patches the PR adds
         run: node upgrades/make-patch.ts --check --base origin/${{ github.base_ref }}

@@ -6,11 +6,23 @@ import { describe, expect, it } from "vitest";
 import { isExcluded, parsePatch, parsePatchId } from "./patches";
 
 const dir = new URL("./", import.meta.url);
-const files = readdirSync(dir).filter((name) => /^\d{4}-.*\.md$/.test(name)).sort();
-const patches = readdirSync(dir).filter((name) => name.endsWith(".patch")).sort();
+const files = readdirSync(dir)
+  .filter((name) => /^\d{4}-.*\.md$/.test(name))
+  .sort();
+const patches = readdirSync(dir)
+  .filter((name) => name.endsWith(".patch"))
+  .sort();
 
 /** The terms a recipe's `assumes` may use, each explained in README.md's "What recipes assume". */
-const ASSUMPTIONS = ["astro", "cloudflare-pages", "cloudflare-workers", "github-actions", "pnpm", "lib-submodule", "claude-code"];
+const ASSUMPTIONS = [
+  "astro",
+  "cloudflare-pages",
+  "cloudflare-workers",
+  "github-actions",
+  "pnpm",
+  "lib-submodule",
+  "claude-code",
+];
 
 const REQUIRED_SECTIONS = [
   "What and why",
@@ -53,13 +65,18 @@ function parseFrontmatter(text: string): Partial<Frontmatter> {
           .split(",")
           .map((item) => item.trim())
           .filter(Boolean);
-  return { ...fields, requires: list(fields.requires) ?? [], assumes: list(fields.assumes) } as Partial<Frontmatter>;
+  return {
+    ...fields,
+    requires: list(fields.requires) ?? [],
+    assumes: list(fields.assumes),
+  } as Partial<Frontmatter>;
 }
 
 describe("upgrade recipes", () => {
   it("explains every assumption term in README.md", () => {
     const readme = readFileSync(new URL("README.md", dir), "utf-8");
-    for (const term of ASSUMPTIONS) expect(readme).toMatch(new RegExp(`^\\| \`${term}\` +\\|`, "m"));
+    for (const term of ASSUMPTIONS)
+      expect(readme).toMatch(new RegExp(`^\\| \`${term}\` +\\|`, "m"));
   });
 
   // 0000 moves a site from Cloudflare Pages to Workers, which the rest assume, so it comes first.
@@ -109,13 +126,19 @@ describe("upgrade recipes", () => {
 
       it("has every section, in order, and Revisions last once it's revised", () => {
         const headings = [...withoutCode.matchAll(/^## (.+)$/gm)].map((m) => (m[1] ?? "").trim());
-        expect(headings).toEqual(revision > 1 ? [...REQUIRED_SECTIONS, REVISIONS_SECTION] : REQUIRED_SECTIONS);
+        expect(headings).toEqual(
+          revision > 1 ? [...REQUIRED_SECTIONS, REVISIONS_SECTION] : REQUIRED_SECTIONS,
+        );
       });
 
       it("describes each revision from 2, in order, with its date", () => {
         const revisions = withoutCode.split(/^## Revisions[ \t]*$/m)[1] ?? "";
-        const entries = [...revisions.matchAll(/^### Revision (\d+) \((\d{4}-\d{2}-\d{2})\)[ \t]*$/gm)];
-        expect(entries.map((m) => Number(m[1]))).toEqual(Array.from({ length: revision - 1 }, (_, i) => i + 2));
+        const entries = [
+          ...revisions.matchAll(/^### Revision (\d+) \((\d{4}-\d{2}-\d{2})\)[ \t]*$/gm),
+        ];
+        expect(entries.map((m) => Number(m[1]))).toEqual(
+          Array.from({ length: revision - 1 }, (_, i) => i + 2),
+        );
       });
     });
   }
@@ -131,7 +154,9 @@ describe("upgrade recipes", () => {
         if (!parsed) return;
         expect(files).toContain(`${parsed.recipe}.md`);
         const recipe = parseFrontmatter(readFileSync(new URL(`${parsed.recipe}.md`, dir), "utf-8"));
-        expect(parsed.revision).toBeLessThanOrEqual(recipe.revision === undefined ? 1 : Number(recipe.revision));
+        expect(parsed.revision).toBeLessThanOrEqual(
+          recipe.revision === undefined ? 1 : Number(recipe.revision),
+        );
       });
 
       it("changes files, with the full hash of each version, for a three-way merge", () => {
@@ -144,7 +169,9 @@ describe("upgrade recipes", () => {
       });
 
       it("has no template-only blocks, which init.ts removes from sites", () => {
-        expect(patchText).not.toMatch(/^[ +-]\s*(<!-- template-only:(start|end) -->|\/\/ template-only:(start|end))\s*$/m);
+        expect(patchText).not.toMatch(
+          /^[ +-]\s*(<!-- template-only:(start|end) -->|\/\/ template-only:(start|end))\s*$/m,
+        );
       });
 
       it("leaves out the paths patches leave out", () => {

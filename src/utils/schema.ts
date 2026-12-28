@@ -5,7 +5,7 @@
  *
  * Every URL in a schema must be absolute, so each helper takes the site's URL (`Astro.site`).
  */
-import type { BlogPosting, BreadcrumbList, Person, Thing, WebSite, WithContext } from 'schema-dts';
+import type { BlogPosting, BreadcrumbList, Person, Thing, WebSite, WithContext } from "schema-dts";
 
 type SiteUrl = URL | string;
 
@@ -14,21 +14,34 @@ export function absoluteUrl(pathOrUrl: string, site: SiteUrl): string {
   return new URL(pathOrUrl, site).href;
 }
 
-export function getWebSiteSchema({ name, description, site }: {
+export function getWebSiteSchema({
+  name,
+  description,
+  site,
+}: {
   name: string;
   description?: string | undefined;
   site: SiteUrl;
 }): WithContext<WebSite> {
   return {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
+    "@context": "https://schema.org",
+    "@type": "WebSite",
     name,
     ...(description !== undefined && { description }),
-    url: absoluteUrl('/', site),
+    url: absoluteUrl("/", site),
   };
 }
 
-export function getBlogPostingSchema({ title, description, published, updated, image, url, author, site }: {
+export function getBlogPostingSchema({
+  title,
+  description,
+  published,
+  updated,
+  image,
+  url,
+  author,
+  site,
+}: {
   title: string;
   description?: string | undefined;
   /** Leave out for drafts, which have no publication date yet. */
@@ -46,8 +59,8 @@ export function getBlogPostingSchema({ title, description, published, updated, i
   // Optional properties are left out rather than set to undefined, so the code also type checks
   // with `exactOptionalPropertyTypes` (as in astro/tsconfigs/strictest).
   return {
-    '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
     headline: title,
     ...(description !== undefined && { description }),
     ...(image && { image: absoluteUrl(image, site) }),
@@ -55,19 +68,22 @@ export function getBlogPostingSchema({ title, description, published, updated, i
     ...(dateModified !== undefined && { dateModified }),
     ...(author !== undefined && { author }),
     mainEntityOfPage: {
-      '@type': 'WebPage',
-      '@id': absoluteUrl(url, site),
+      "@type": "WebPage",
+      "@id": absoluteUrl(url, site),
     },
   };
 }
 
 /** Breadcrumbs from the home page down to the current page, in order. */
-export function getBreadcrumbSchema(items: { name: string; path: string }[], site: SiteUrl): WithContext<BreadcrumbList> {
+export function getBreadcrumbSchema(
+  items: { name: string; path: string }[],
+  site: SiteUrl,
+): WithContext<BreadcrumbList> {
   return {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
     itemListElement: items.map((item, index) => ({
-      '@type': 'ListItem',
+      "@type": "ListItem",
       position: index + 1,
       name: item.name,
       item: absoluteUrl(item.path, site),
@@ -81,5 +97,5 @@ export function getBreadcrumbSchema(items: { name: string; path: string }[], sit
  */
 export function toJsonLd(schemas: WithContext<Thing>[]): string {
   const value = schemas.length === 1 ? schemas[0] : schemas;
-  return JSON.stringify(value).replace(/</g, '\\u003c');
+  return JSON.stringify(value).replace(/</g, "\\u003c");
 }

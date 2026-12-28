@@ -6,21 +6,21 @@
  * Better Auth's routes are served at /api/auth/* (src/pages/api/auth/[...all].ts). Its data
  * lives in D1 (src/db/), so a Worker builds one instance per request with that request's binding.
  */
-import { betterAuth } from 'better-auth';
-import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { magicLink } from 'better-auth/plugins';
-import type { D1Database } from '@cloudflare/workers-types';
-import { ENV } from 'varlock/env';
-import { getDb } from '../db/db';
-import { schema } from '../db/schema';
-import { SITE_NAME, WORKERS_DEV_HOST } from '../site';
-import { isLocalDev } from '@utils/env';
-import authAllowedHosts from '@utils/authAllowedHosts';
-import magicLinkEmail from '@utils/magicLinkEmail';
-import { sendEmail } from '@utils/sendEmail';
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { magicLink } from "better-auth/plugins";
+import type { D1Database } from "@cloudflare/workers-types";
+import { ENV } from "varlock/env";
+import { getDb } from "../db/db";
+import { schema } from "../db/schema";
+import { SITE_NAME, WORKERS_DEV_HOST } from "../site";
+import { isLocalDev } from "@utils/env";
+import authAllowedHosts from "@utils/authAllowedHosts";
+import magicLinkEmail from "@utils/magicLinkEmail";
+import { sendEmail } from "@utils/sendEmail";
 
 /** The route that emails a magic link, which is rate limited. */
-const MAGIC_LINK_PATH = '/sign-in/magic-link';
+const MAGIC_LINK_PATH = "/sign-in/magic-link";
 
 /** How long a magic link works. */
 const MAGIC_LINK_MINUTES = 10;
@@ -42,23 +42,23 @@ export function createAuth(d1: D1Database) {
         includeLocal: isLocalDev,
       }),
     },
-    basePath: '/api/auth',
-    database: drizzleAdapter(getDb(d1), { provider: 'sqlite', schema }),
+    basePath: "/api/auth",
+    database: drizzleAdapter(getDb(d1), { provider: "sqlite", schema }),
     // Anyone can ask for a magic link to any address, so limit how often each IP address can, to
     // protect inboxes and the sending domain's reputation. The counters live in D1, since Worker
     // isolates don't share memory. The dev server doesn't limit, so sign-in can be tested freely.
     rateLimit: {
       enabled: !isLocalDev,
-      storage: 'database',
+      storage: "database",
       customRules: {
         [MAGIC_LINK_PATH]: { window: 10 * 60, max: 5 },
         // Pages check the session on every request: don't spend a D1 write on each.
-        '/get-session': false,
+        "/get-session": false,
       },
     },
     advanced: {
       // Cloudflare gives the visitor's address in this header.
-      ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] },
+      ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
     },
     user: {
       // Settings on the account page (src/pages/account/index.astro).
@@ -69,7 +69,9 @@ export function createAuth(d1: D1Database) {
         expiresIn: MAGIC_LINK_MINUTES * 60,
         sendMagicLink: async ({ email, url }) => {
           if (!ENV.AUTH_EMAIL_FROM && !isLocalDev) {
-            throw new Error('AUTH_EMAIL_FROM is not set (see AGENTS.md\'s "User Accounts" section).');
+            throw new Error(
+              'AUTH_EMAIL_FROM is not set (see AGENTS.md\'s "User Accounts" section).',
+            );
           }
           const result = await sendEmail(ENV.RESEND_API_KEY, {
             from: ENV.AUTH_EMAIL_FROM ?? `${SITE_NAME} <accounts@example.com>`,
@@ -77,8 +79,8 @@ export function createAuth(d1: D1Database) {
             ...magicLinkEmail({ siteName: SITE_NAME, url, expiresInMinutes: MAGIC_LINK_MINUTES }),
           });
           if (!result.ok) {
-            console.error('Could not send a magic link:', result.error);
-            throw new Error('Could not send the sign-in email');
+            console.error("Could not send a magic link:", result.error);
+            throw new Error("Could not send the sign-in email");
           }
         },
       }),
@@ -89,4 +91,4 @@ export function createAuth(d1: D1Database) {
 export type Auth = ReturnType<typeof createAuth>;
 
 /** A signed-in visitor's session and user, as `getSession.ts` returns them. */
-export type Session = Auth['$Infer']['Session'];
+export type Session = Auth["$Infer"]["Session"];

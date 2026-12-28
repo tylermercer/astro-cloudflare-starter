@@ -6,8 +6,8 @@ export const OG_IMAGE_DIMENSIONS = { width: 1200, height: 630 } as const;
  * page's path without its slashes, or `home` for the home page.
  */
 export function ogImageParam(pathname: string): string {
-  const trimmed = pathname.replace(/^\/+|\/+$/g, '').replace(/\.html$/, '');
-  return trimmed === '' || trimmed === 'index' ? 'home' : trimmed;
+  const trimmed = pathname.replace(/^\/+|\/+$/g, "").replace(/\.html$/, "");
+  return trimmed === "" || trimmed === "index" ? "home" : trimmed;
 }
 
 /**

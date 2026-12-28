@@ -7,15 +7,19 @@ export interface MagicLinkEmail {
 
 function escapeHtml(text: string): string {
   return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 /** The email that sends someone their magic link (src/auth/auth.ts). */
-export default function magicLinkEmail({ siteName, url, expiresInMinutes }: {
+export default function magicLinkEmail({
+  siteName,
+  url,
+  expiresInMinutes,
+}: {
   siteName: string;
   url: string;
   expiresInMinutes: number;
@@ -28,13 +32,13 @@ export default function magicLinkEmail({ siteName, url, expiresInMinutes }: {
       `<p>Use this link to sign in to ${name}:</p>`,
       `<p><a href="${href}">Sign in to ${name}</a></p>`,
       `<p>It works once, for ${expiresInMinutes} minutes. If you didn't ask to sign in, you can ignore this email.</p>`,
-    ].join('\n'),
+    ].join("\n"),
     text: [
       `Use this link to sign in to ${siteName}:`,
-      '',
+      "",
       url,
-      '',
+      "",
       `It works once, for ${expiresInMinutes} minutes. If you didn't ask to sign in, you can ignore this email.`,
-    ].join('\n'),
+    ].join("\n"),
   };
 }
