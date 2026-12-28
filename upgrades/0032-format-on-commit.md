@@ -31,6 +31,8 @@ The site formats files when they're committed: look for a `pre-commit` file in `
 
 ## Steps
 
+If the site uses a hook manager (Husky, Lefthook, simple-git-hooks), read that bullet in **Adapting it** first: it replaces parts of steps 1, 3, 4, 6 and 8.
+
 1. Copy `.githooks/pre-commit`, `scripts/git-hooks/` and `oxfmt.config.ts`.
 2. Change `ignorePatterns` in `oxfmt.config.ts` to the site's own build output, submodules, vendored folders and generated files. Add the folders that hold the site's writing (such as `src/content/**`), unless the person wants them formatted. Files git ignores, and lockfiles, are already left out.
 3. If the patch left `package.json` conflicted, resolve that first, or pnpm can't read it. Add the four scripts to `package.json`. If the site has a `prepare` script, add `pnpm install-hooks` to it instead of replacing it.
