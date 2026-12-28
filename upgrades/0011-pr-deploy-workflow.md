@@ -36,7 +36,8 @@ A pull request workflow that deploys with `wrangler preview` and gets the URL fr
 2. Rename the site's `main.yml` to `pr-deploy.yml` (`git mv`), then replace its contents with the template's, carrying over the build step's `env` and any extra build steps the site's version had. Leave out the parts that later recipes add, unless the site already has them:
    - the "Record workflow start time" and "Calculate pipeline duration" steps, and the comment's "Pipeline duration" row (`0012-pr-deploy-duration`);
    - the `env_file` and `demo_path` lines in "Extract variables", the `PR_ENV_FILE` lines in the build and deploy steps, and `demo_path` in the comment's "Preview" row (`0013-pr-demo-path`);
-   - the `pnpm prune-assets-cache` line in "Build site" (`0014-prune-assets-cache`).
+   - the `pnpm prune-assets-cache` line in "Build site" (`0014-prune-assets-cache`);
+   - the "Check formatting" step (`0032-format-on-commit`).
 3. Add `"preview_urls": true` to `wrangler.jsonc`, with its comment.
 4. If the site has bindings (KV, D1, R2, Durable Objects), decide with the person whether previews should use separate resources, and list them under `previews` in `wrangler.jsonc`. Previews don't inherit production's bindings.
 5. Previews don't get production's secrets either. If the site has any (`example.dev.vars` lists them), ask the person to set the ones previews need in the Previews base configuration, with `npx wrangler preview base-config secret put <NAME>` (and test values where production's shouldn't be used). Each new Preview copies them when it's created; Previews that already exist keep what they had. Without them, forms and API routes that use the secrets fail on previews.

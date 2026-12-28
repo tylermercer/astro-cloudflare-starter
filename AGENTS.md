@@ -90,7 +90,7 @@ Gate unfinished features with flags. Set each flag's level in `src/featureFlagLe
 
 ## CI and Deploys
 
-`.github/workflows/prod.yml` deploys each push to `main` to production, after `pnpm check` and `pnpm test` pass.
+`.github/workflows/prod.yml` deploys each push to `main` to production, after `pnpm fmt:check`, `pnpm check` and `pnpm test` pass.
 
 `.github/workflows/pr-deploy.yml` runs the same checks on each pull request, builds it with `IS_PR_DEPLOY=true`, deploys it as a Workers Preview named after the branch (`varlock-wrangler preview --name`), and comments the preview URL on the PR. Use `wrangler preview`, not `wrangler versions upload --preview-alias`, which a Worker-scoped API token can't run.
 
@@ -117,7 +117,7 @@ Setup symlinks the main checkout's untracked `.env*` and `.dev.vars*` files, che
 
 A fresh `pnpm install` turns on the hooks in `.githooks/`: `scripts/git-hooks/install.ts` sets `core.hooksPath`, which replaces any hooks in `.git/hooks/`. If dependencies were already up to date, pnpm skips that step, so run `pnpm install-hooks` once in a checkout that doesn't have the hooks yet. They aren't installed in CI, and `git commit --no-verify` skips them for one commit. The hook scripts run directly in Node, so they import each other with `.ts` extensions and can't use import aliases.
 
-- **Formatting:** the pre-commit hook runs [oxfmt](https://oxc.rs/docs/guide/usage/formatter) on the staged files and commits the result. In a partly staged file, only the staged part is formatted. `pnpm fmt` formats the whole project and `pnpm fmt:check` lists unformatted files. `oxfmt.config.ts` lists what's left out, and oxfmt skips `.astro` files unless its `astro` option is on. CI doesn't check formatting.
+- **Formatting:** the pre-commit hook runs [oxfmt](https://oxc.rs/docs/guide/usage/formatter) on the staged files and commits the result. In a partly staged file, only the staged part is formatted. `pnpm fmt` formats the whole project and `pnpm fmt:check` lists unformatted files. `oxfmt.config.ts` lists what's left out, and oxfmt skips `.astro` files unless its `astro` option is on. CI fails if a file isn't formatted, so run `pnpm fmt` after a commit that skipped the hook.
 
 ## Known Gotchas
 

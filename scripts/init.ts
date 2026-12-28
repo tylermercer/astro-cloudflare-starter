@@ -153,6 +153,13 @@ async function main() {
     );
   }
 
+  // The values above can make a line long enough to wrap, and CI checks formatting.
+  try {
+    await $`pnpm fmt`.quiet();
+  } catch (e) {
+    console.warn(`Could not format the project; run pnpm fmt before pushing, or CI will fail.`);
+  }
+
   // 3. Create the Worker, so the deploy token can be scoped to it
   console.log(
     `\x1b[34m[2/6]\x1b[0m Building and deploying the Worker from here, so the deploy token can be scoped to it...`,
@@ -192,8 +199,7 @@ async function main() {
 
   console.log(`\x1b[34m[5/6]\x1b[0m Committing changes and pushing...`);
   await $`git add .`;
-  // Skips the formatting hook, so the template's files stay as they are and later upgrades' patches apply.
-  await $`git commit --no-verify -m "Project setup via init.ts"`;
+  await $`git commit -m "Project setup via init.ts"`;
   await $`git push`;
 
   // 6. Polling with 5-minute Timeout

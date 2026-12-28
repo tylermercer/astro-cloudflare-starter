@@ -4,7 +4,7 @@ name: Template Cleanup Check
 #
 # Runs init.ts's cleanup (scripts/templateCleanup.ts), which removes the recipes, the recipes
 # pages, the template's design docs and the template-only blocks, and checks that what's left, a
-# new site, still type checks, passes its tests and builds.
+# new site, is still formatted, type checks, passes its tests and builds.
 
 on:
   pull_request:
@@ -50,6 +50,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Here as well as in the deploy workflows, which skip changes to only the recipes or design docs.
+      - name: Check the template's formatting
+        run: pnpm fmt:check
+
       - name: Remove the template's own files, as init.ts does
         run: pnpm exec tsx scripts/check-template-cleanup.ts
 
@@ -63,6 +67,9 @@ jobs:
           if git grep -l -E '^\s*<!-- template-only:(start|end) -->\s*$'; then
             echo "::error::Files above still have template-only markers"; exit 1
           fi
+
+      - name: Check the new site's formatting
+        run: pnpm fmt:check
 
       - name: Type check
         run: pnpm check
