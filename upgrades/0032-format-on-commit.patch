@@ -85,10 +85,10 @@ index 0000000000000000000000000000000000000000..232ba95c72870dbf0395a867cb4ab8da
 +}
 diff --git a/scripts/git-hooks/hooks.test.ts b/scripts/git-hooks/hooks.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..ddb5a46b2c17f0801600621c6c603881f933d9f8
+index 0000000000000000000000000000000000000000..c73b7d7b691fbb25800499748c94a89b696d8dda
 --- /dev/null
 +++ b/scripts/git-hooks/hooks.test.ts
-@@ -0,0 +1,129 @@
+@@ -0,0 +1,131 @@
 +// @vitest-environment node
 +import { spawnSync } from "node:child_process";
 +import fs from "node:fs";
@@ -147,9 +147,11 @@ index 0000000000000000000000000000000000000000..ddb5a46b2c17f0801600621c6c603881
 +    repo = path.join(dir, "repo");
 +    fs.mkdirSync(repo);
 +    run(repo, "git", "init", "-q", "-b", "main");
-+    for (const file of [".githooks", "scripts/git-hooks", "oxfmt.config.ts"]) {
++    for (const file of [".githooks", "scripts/git-hooks"]) {
 +      fs.cpSync(path.join(ROOT, file), path.join(repo, file), { recursive: true });
 +    }
++    // Not the project's own config, so its style and ignored paths don't matter here.
++    write(repo, "oxfmt.config.ts", 'export default { ignorePatterns: ["migrations/**"] };\n');
 +    write(repo, ".gitignore", "node_modules\n");
 +    write(repo, "package.json", '{ "type": "module" }\n');
 +    run(repo, "git", "add", "-A");
