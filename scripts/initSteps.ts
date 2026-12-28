@@ -20,6 +20,8 @@ export const TEMPLATE_ONLY_PATHS = [
   ".github/workflows/recipe-patches.yml",
   // The agent that reviews recipes before they merge.
   ".claude/agents/recipe-reviewer.md",
+  // It names the template's own commits, which a new site's history doesn't have.
+  ".git-blame-ignore-revs",
 ];
 
 /** Files with `template-only` blocks, which `init.ts` strips with `stripTemplateOnly`. */
