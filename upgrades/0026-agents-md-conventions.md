@@ -23,7 +23,7 @@ And it fixes a layout class that sites copied from the template with a bug: `l-s
 
 ## Already has it?
 
-AGENTS.md (or CLAUDE.md) has a codebase overview and these conventions, and the site has a design document that AGENTS.md points to. Its `.l-stack`, if it has one, layers its children: see **Revision 2**, which says what to do about it before applying the patch.
+AGENTS.md (or CLAUDE.md) has a codebase overview and these conventions, and the site has a design document that AGENTS.md points to. Its `.l-stack`, if it has one, layers its children: see **Revision 2**, which says what to do about it before applying the patch. If the site has the rest, but its `.l-stack` is a column that came from the template, record the recipe at `"revision": 1`, not the current one, so the upgrade brings it to revision 2.
 
 ## Reference files
 
@@ -32,6 +32,8 @@ AGENTS.md (or CLAUDE.md) has a codebase overview and these conventions, and the 
 - `src/styles/layouts.scss`: `.l-stack` and `.l-column`
 
 ## Steps
+
+Don't apply the revision 2 patch before step 4.
 
 1. Add the sections below to AGENTS.md, near the top. Adjust the folder list to the site's real folders (content folders, `functions/`, and so on), and drop `lib/` if it has no submodule.
 2. Before adding the TypeScript rules, search the site for `null` and `any`. If it uses them widely, ask the person whether to adopt the rules (for new code) or leave them out.
@@ -88,19 +90,19 @@ Fixes a bug in the template's styles. `l-stack` is meant to be a one-cell grid w
 
 First look at `.l-stack` in the site's layout styles (`src/styles/layouts.scss`), before applying the patch:
 
-- **It's a flex column:** the site has the bug. Follow the steps below.
+- **It lays its children out in a column** (the template's is a flex column): the site has the bug. Follow the steps below. But if the class didn't come from the template, it isn't a bug, since other systems call a column a stack: leave it, and don't apply the patch.
 - **Its children share a grid area:** it already layers them. Don't apply the patch, and don't rename any `l-stack`. If `.l-stack` itself has no `display: grid` (as in Innerhelm, where each use sets it), add `display: grid` and `grid-template: 1fr / 1fr`, add `isolation: isolate` to the children's rule, and check any pages that use the class. Leave a rule that centers the children (as in daily-notes) alone, since its pages rely on it. If the site has no class for a column, add the template's `.l-column`, since later recipes' markup uses it, with a gap from the site's own spacing if there's no `--space-m`.
-- **There's no `.l-stack`:** if the site has other `l-` classes, add `.l-stack` from the template, and `.l-column` if it has no column class of its own. Otherwise there's nothing to do.
+- **There's no `.l-stack`:** don't apply the patch. If the site has other `l-` classes, add `.l-stack` from the template, and `.l-column` if it has no column class of its own. Otherwise there's nothing to do.
 
-To fix the bug, do these in order: once `.l-stack` is a grid, any column still using the name piles its children on top of each other.
+To fix the bug, do these in order: once `.l-stack` is a grid, any column still using the name piles its children on top of each other. If the site is also getting `0032-format-on-commit`, do this after its step 9, since the patch starts from formatted files. In an unformatted site, `layouts.scss` conflicts: take the site's side, and make the change by hand.
 
 1. Build the site and copy its `dist/` somewhere outside the repo, to compare with afterwards.
 2. Apply `0026-agents-md-conventions.r2`, or by hand: in `layouts.scss`, rename the flex column `.l-stack` to `.l-column`, keeping any changes the site made to it, and add the template's `.l-stack`. If the site already has an `l-column` or another name for a column, use that.
-3. Rename every other use, since the patch covers only the template's own pages. `grep -rnw 'l-stack' src` finds them: in `class` and `class:list`, in strings in scripts that build elements (such as `className: 'l-stack l-space-s'`), and in selectors in component styles. If you replace in bulk, leave out `layouts.scss`: its new `.l-stack` rules would become `.l-column` too, and pile up every column. If some markup was copied from a site where `l-stack` layers its children, leave that as `l-stack`.
+3. Rename every other use, since the patch covers only the template's own pages. `git grep -nw 'l-stack'`, from the repo's root, finds them, including in anything outside `src/` that loads the site's styles, such as a browser extension: in `class` and `class:list`, in strings in scripts that build elements (such as `className: 'l-stack l-space-s'`), and in selectors in component styles. If you replace in bulk, leave out `layouts.scss`: its new `.l-stack` rules would become `.l-column` too, and pile up every column. If some markup was copied from a site where `l-stack` layers its children, leave that as `l-stack`.
 4. Update docs that name the class as a column, such as `DESIGN.md` and AGENTS.md.
 
 Then check:
 
 - `layouts.scss` has `.l-stack` (`display: grid`), a rule giving `.l-stack > *` one grid area, and one `.l-column` (`display: flex`).
-- `grep -rnw 'l-stack' src` lists only those styles, any markup that should layer its children, and text that names the class, such as on the template's home page. Leave that text as it is.
-- The type check, tests and build pass. Compared with the copy of `dist/`, the built HTML is the same apart from `l-stack` becoming `l-column` and the stylesheets' hashed names (or their inlined CSS). Server-rendered pages, such as the account pages, aren't in it: open those, and anything a script shows, such as a dialog or menu.
+- `git grep -nw 'l-stack'` lists only those styles, any markup that should layer its children, and text that names the class, such as on the template's home page or in `design-docs/`. Leave that text as it is. So does `grep -rnw 'l-stack' dist --include='*.html'` after a build. Don't skip these: a column that was missed looks unchanged in the comparison below.
+- The type check, tests and build pass. Compared with the copy of `dist/`, the built HTML is the same apart from `l-stack` becoming `l-column` and the stylesheets' hashed names (or their inlined CSS). Server-rendered pages, such as the account pages, aren't in it: open those, anything a script shows, such as a dialog or menu, and anything built separately, such as an extension.
