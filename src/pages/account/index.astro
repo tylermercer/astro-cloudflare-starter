@@ -19,16 +19,16 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 ---
 
 <Layout title="Your account" noindex>
-	<main class="u-guttered l-stack l-space-xl account">
-		<div class="l-stack l-space-xs">
+	<main class="u-guttered l-column l-space-xl account">
+		<div class="l-column l-space-xs">
 			<h1>Your account</h1>
 			<p class="u-muted">
 				Signed in as <strong class="u-break-words">{user.email}</strong>
 			</p>
 		</div>
 
-		<form id="name-form" class="l-stack l-space-s">
-			<div class="l-stack l-space-3xs">
+		<form id="name-form" class="l-column l-space-s">
+			<div class="l-column l-space-3xs">
 				<label for="name">Name</label>
 				<input
 					type="text"
@@ -49,7 +49,7 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 			<button type="button" id="sign-out" data-variant="secondary">Sign out</button>
 		</div>
 
-		<details class="delete l-stack l-space-s">
+		<details class="delete l-column l-space-s">
 			<summary>Delete your account</summary>
 			<p>
 				This deletes your account and signs you out everywhere. It can't be undone, though you can

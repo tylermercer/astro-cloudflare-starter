@@ -38,7 +38,7 @@ The site registers a service worker (search for `serviceWorker.register`). If it
 
 ## Steps
 
-1. `pnpm add -D esbuild`, and copy the worker, the routing module and its test, the integration and the offline page. Restyle the offline page to match the site's other simple pages (its 404 page is a good model), keeping the `.saved-pages` section and the script. Its markup uses the template's layout and utility classes (`l-stack`, `l-space-m`, `u-guttered-lg`, `u-step-1`, `u-muted`): check each against the site's CSS, since a class with the same name may do something else, and use the site's own.
+1. `pnpm add -D esbuild`, and copy the worker, the routing module and its test, the integration and the offline page. Restyle the offline page to match the site's other simple pages (its 404 page is a good model), keeping the `.saved-pages` section and the script. Its markup uses the template's layout and utility classes (`l-column`, `l-space-m`, `u-guttered-lg`, `u-step-1`, `u-muted`; `l-column` is called `l-stack` in a site that doesn't have revision 2 of `0026-agents-md-conventions` yet): check each against the site's CSS, since a class with the same name may do something else, and use the site's own.
    The page passes `noindex` to the base layout and uses `SITE_NAME`, both from `0017-page-metadata`. With the site's own form of that recipe, use its equivalents; if its layout has no way to keep a page out of search engines, add one.
 2. In `pageTitleFromDocumentTitle`, match the suffix the site's layout adds to titles, and update its test.
 3. Add the integration to the Astro config, and the two scripts to the end of the base layout's `<body>`.
