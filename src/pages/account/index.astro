@@ -51,14 +51,17 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 
 		<details class="delete l-column l-space-s">
 			<summary>Delete your account</summary>
-			<p>
-				This deletes your account and signs you out everywhere. It can't be undone, though you can
-				make a new account with the same email address later.
-			</p>
-			<div class="l-cluster">
-				<button type="button" id="delete-account" class="danger">Delete my account</button>
+			{/* The browser boxes everything after the summary together, so the column above can't space it. */}
+			<div class="l-column l-space-s">
+				<p>
+					This deletes your account and signs you out everywhere. It can't be undone, though you can
+					make a new account with the same email address later.
+				</p>
+				<div class="l-cluster">
+					<button type="button" id="delete-account" class="danger">Delete my account</button>
+				</div>
+				<p id="delete-status" class="u-step--1" role="status"></p>
 			</div>
-			<p id="delete-status" class="u-step--1" role="status"></p>
 		</details>
 	</main>
 </Layout>
