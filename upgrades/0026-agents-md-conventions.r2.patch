@@ -1,0 +1,263 @@
+diff --git a/DESIGN.md b/DESIGN.md
+index 5f8d491099437e69b50975dfa2aa7bef22623c16..abe03ad2970d84c49ae3901cc9cae85bf97ad4c2 100644
+--- a/DESIGN.md
++++ b/DESIGN.md
+@@ -27,7 +27,7 @@ The template's look follows the visual language its sibling sites share (Innerhe
+ 
+ ## Space and layout
+ 
+-- **Space:** the fluid Utopia space scale (`--space-3xs` to `--space-3xl`). Layout classes (`l-stack`, `l-cluster`, `l-grid`, `l-sidebar`) take their gap from `--l-space`, set with `l-space-*`.
++- **Space:** the fluid Utopia space scale (`--space-3xs` to `--space-3xl`). Layout classes (`l-column`, `l-cluster`, `l-grid`, `l-sidebar`) take their gap from `--l-space`, set with `l-space-*`. `l-stack` has no gap: it puts its children in one grid cell, on top of each other, the last on top.
+ - **Width:** content sits in `u-guttered-lg` (90ch); prose stays within about 60ch (`u-guttered`).
+ 
+ ## Components
+@@ -35,7 +35,7 @@ The template's look follows the visual language its sibling sites share (Innerhe
+ - **Header:** sticky, solid `--gray-1`, with a hairline below; the wordmark (star and site name) on the left and the theme toggle on the right.
+ - **Buttons:** `<button>` or `<a role="button">`. Primary: a solid, square block of `--primary-9` with bold text, darkening on hover. Secondary (`data-variant="secondary"`): transparent with a 1px `--primary-11` border and text. Disabled: 70% opacity.
+ - **Text fields:** square, with a 1px `--gray-a7` border on `--gray-1`, a 2px `--primary-9` outline on focus, and a `--danger` border once the reader has left the field invalid (`:user-invalid`). Labels are bold and sit above their field. An error message sits under its field, in `--danger` at `--step--1`, and starts with what to do.
+-- **Forms:** a single column (`l-stack`), with the submit button below the fields, labeled with what it does ("Email me a sign-in link", "Save name"). Progress and results go in a `role="status"` line under the button.
++- **Forms:** a single column (`l-column`), with the submit button below the fields, labeled with what it does ("Email me a sign-in link", "Save name"). Progress and results go in a `role="status"` line under the button.
+ - **Destructive actions** (such as deleting an account): behind a `<details>` with a `--danger` summary under a hairline, and a button filled with `--danger`.
+ - **Cards** (`u-card`): a `--gray-2` fill under a 2px `--primary-9` rule.
+ - **Blockquotes:** a 2px `--primary-9` rule on the left and a `--primary-2` fill.
+diff --git a/src/pages/404.astro b/src/pages/404.astro
+index 44afb697654311b5335229116b050440c6c75186..e8534fc0828f307c46589d1167eba76fa196251c 100644
+--- a/src/pages/404.astro
++++ b/src/pages/404.astro
+@@ -3,7 +3,7 @@ import Layout from '@layouts/Base.astro';
+ ---
+ 
+ <Layout title="Page not found" noindex>
+-	<main class="u-guttered-lg l-stack l-space-m not-found">
++	<main class="u-guttered-lg l-column l-space-m not-found">
+ 		<p class="code">404</p>
+ 		<h1>Page not found</h1>
+ 		<p class="u-step-1 u-muted">The page you're looking for doesn't exist, or it has moved.</p>
+diff --git a/src/pages/account/index.astro b/src/pages/account/index.astro
+index bf77d780b905b91f5dfcbda1d8f3df9b73ab6103..d0b9a9ac0ad0f87236bdf971704c22ed6c6266b5 100644
+--- a/src/pages/account/index.astro
++++ b/src/pages/account/index.astro
+@@ -19,16 +19,16 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
+ ---
+ 
+ <Layout title="Your account" noindex>
+-	<main class="u-guttered l-stack l-space-xl account">
+-		<div class="l-stack l-space-xs">
++	<main class="u-guttered l-column l-space-xl account">
++		<div class="l-column l-space-xs">
+ 			<h1>Your account</h1>
+ 			<p class="u-muted">
+ 				Signed in as <strong class="u-break-words">{user.email}</strong>
+ 			</p>
+ 		</div>
+ 
+-		<form id="name-form" class="l-stack l-space-s">
+-			<div class="l-stack l-space-3xs">
++		<form id="name-form" class="l-column l-space-s">
++			<div class="l-column l-space-3xs">
+ 				<label for="name">Name</label>
+ 				<input
+ 					type="text"
+@@ -49,7 +49,7 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
+ 			<button type="button" id="sign-out" data-variant="secondary">Sign out</button>
+ 		</div>
+ 
+-		<details class="delete l-stack l-space-s">
++		<details class="delete l-column l-space-s">
+ 			<summary>Delete your account</summary>
+ 			<p>
+ 				This deletes your account and signs you out everywhere. It can't be undone, though you can
+diff --git a/src/pages/account/sign-in.astro b/src/pages/account/sign-in.astro
+index 9787e92864186c47b573d897b6ed9d2bd3a42abe..ea30d6807d5a009cb80a5dfd8552e1bb3d4b1724 100644
+--- a/src/pages/account/sign-in.astro
++++ b/src/pages/account/sign-in.astro
+@@ -20,8 +20,8 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
+ ---
+ 
+ <Layout title="Sign in" noindex>
+-	<main class="u-guttered l-stack l-space-l account">
+-		<div class="l-stack l-space-xs">
++	<main class="u-guttered l-column l-space-l account">
++		<div class="l-column l-space-xs">
+ 			<h1>Sign in</h1>
+ 			<p class="u-muted">
+ 				Enter your email address and we'll send you a link to sign in. If you don't have an account
+@@ -35,8 +35,8 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
+ 			</p>
+ 		)}
+ 
+-		<form id="sign-in-form" class="l-stack l-space-s">
+-			<div class="l-stack l-space-3xs">
++		<form id="sign-in-form" class="l-column l-space-s">
++			<div class="l-column l-space-3xs">
+ 				<label for="email">Email address</label>
+ 				<input
+ 					type="email"
+@@ -58,7 +58,7 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
+ 			<p id="sign-in-status" class="u-step--1" role="status"></p>
+ 		</form>
+ 
+-		<div id="sign-in-sent" class="u-card l-stack l-space-xs" hidden tabindex="-1">
++		<div id="sign-in-sent" class="u-card l-column l-space-xs" hidden tabindex="-1">
+ 			<h2 class="u-step-1">Check your email</h2>
+ 			<p>
+ 				We sent a sign-in link to <strong id="sent-to" class="u-break-words"></strong>. It works once,
+diff --git a/src/pages/index.astro b/src/pages/index.astro
+index 33f6ca3b8fe6e43a9d2692eab9229af92715a66c..9e85f91adec8ffec7b1f5c2bd281f1d7eeca4b90 100644
+--- a/src/pages/index.astro
++++ b/src/pages/index.astro
+@@ -4,8 +4,8 @@ const steps = Array.from({ length: 12 }, (_, i) => i + 1);
+ ---
+ 
+ <Layout>
+-	<main class="u-guttered-lg l-stack home">
+-		<section class="hero l-stack l-space-m">
++	<main class="u-guttered-lg l-column home">
++		<section class="hero l-column l-space-m">
+ 			<p class="eyebrow">Starter template</p>
+ 			<h1>An opinionated starter for Astro on Cloudflare Workers</h1>
+ 			<p class="u-step-1 u-muted lead">
+@@ -23,7 +23,7 @@ const steps = Array.from({ length: 12 }, (_, i) => i + 1);
+ 			</div>
+ 		</section>
+ 
+-		<section class="l-stack l-space-m" aria-labelledby="features-heading">
++		<section class="l-column l-space-m" aria-labelledby="features-heading">
+ 			<h2 id="features-heading">What it adds to Astro</h2>
+ 			<ul class="l-grid l-space-m features">
+ 				<li><strong>Deploys from GitHub Actions.</strong> Each push to <code>main</code> is type checked, tested and deployed to Cloudflare Workers. Pages are static unless a route opts in to server rendering.</li>
+@@ -43,23 +43,23 @@ const steps = Array.from({ length: 12 }, (_, i) => i + 1);
+ 			</ul>
+ 		</section>
+ 
+-		<section id="getting-started" class="l-stack l-space-m getting-started" aria-labelledby="start-heading">
++		<section id="getting-started" class="l-column l-space-m getting-started" aria-labelledby="start-heading">
+ 			<h2 id="start-heading">Getting started</h2>
+ 			<h3>A new site</h3>
+-			<ol class="l-stack l-space-s">
++			<ol class="l-column l-space-s">
+ 				<li>
+ 					<strong>Use this repo as a template</strong> with the "Use this template" button on
+ 					its <a href="https://github.com/tylermercer/astro-cloudflare-starter">GitHub page</a>.
+ 				</li>
+ 				<li>
+-					<div class="l-stack l-space-2xs">
++					<div class="l-column l-space-2xs">
+ 						<p><strong>Clone your new repository:</strong></p>
+ 						<pre><code>git clone https://github.com/your-username/your-new-repo.git
+ cd your-new-repo</code></pre>
+ 					</div>
+ 				</li>
+ 				<li>
+-					<div class="l-stack l-space-2xs">
++					<div class="l-column l-space-2xs">
+ 						<p><strong>Run the setup script</strong> and follow its prompts:</p>
+ 						<pre><code>bun ./scripts/init.ts</code></pre>
+ 					</div>
+@@ -80,29 +80,29 @@ cd your-new-repo</code></pre>
+ 				when a site does things differently.
+ 			</p>
+ 		</section>
+-		<section class="l-stack l-space-m" aria-labelledby="system-heading">
+-			<div class="l-stack l-space-2xs">
++		<section class="l-column l-space-m" aria-labelledby="system-heading">
++			<div class="l-column l-space-2xs">
+ 				<h2 id="system-heading">The styling system</h2>
+ 				<p class="u-muted">
+ 					Styles are organized in cascade layers, as Tyler Mercer describes in <a href="https://tylermercer.net/posts/software/how-i-organize-my-css/">How I organize my CSS</a>.
+ 				</p>
+ 			</div>
+ 			<div class="l-grid l-space-m">
+-				<article class="u-card l-stack l-space-xs">
++				<article class="u-card l-column l-space-xs">
+ 					<h3>Theme</h3>
+ 					<p>
+ 						Design tokens live in the <code>theme</code> layer: a fluid Utopia type and space
+ 						scale, and color scales generated from one brand color with Radix's algorithm.
+ 					</p>
+ 				</article>
+-				<article class="u-card l-stack l-space-xs">
++				<article class="u-card l-column l-space-xs">
+ 					<h3>Layouts</h3>
+ 					<p>
+ 						Classes prefixed with <code>l-</code>, such as <code>l-stack</code>,
+ 						<code>l-cluster</code> and <code>l-grid</code>, arrange their children and nothing else.
+ 					</p>
+ 				</article>
+-				<article class="u-card l-stack l-space-xs">
++				<article class="u-card l-column l-space-xs">
+ 					<h3>Utilities</h3>
+ 					<p>
+ 						Classes prefixed with <code>u-</code> make small, single-purpose adjustments to type,
+@@ -112,8 +112,8 @@ cd your-new-repo</code></pre>
+ 			</div>
+ 		</section>
+ 
+-		<section class="l-stack l-space-m" aria-labelledby="color-heading">
+-			<div class="l-stack l-space-2xs">
++		<section class="l-column l-space-m" aria-labelledby="color-heading">
++			<div class="l-column l-space-2xs">
+ 				<h2 id="color-heading">Your colors</h2>
+ 				<p class="u-muted">
+ 					Set <code>$themeColor</code> in <code>src/styles/theme.scss</code>, and every step of
+@@ -127,14 +127,14 @@ cd your-new-repo</code></pre>
+ 		</section>
+ 
+ 		<section class="l-sidebar l-space-l">
+-			<div class="l-stack l-space-xs">
++			<div class="l-column l-space-xs">
+ 				<h2 class="h3">Why CSS layers?</h2>
+ 				<p>
+ 					Layers control precedence explicitly. Styles in the <code>utilities</code> layer always
+ 					override those in <code>base</code>, whatever their selectors' specificity.
+ 				</p>
+ 			</div>
+-			<div class="l-stack l-space-xs">
++			<div class="l-column l-space-xs">
+ 				<h2 class="h3">A consistent starting point</h2>
+ 				<p>
+ 					<code>modern-normalize</code> sits in the <code>base</code> layer, so browsers start from
+diff --git a/src/pages/offline.astro b/src/pages/offline.astro
+index a675dfe0ee5b1981bb171de15e7056bf22ac3b1c..30ef21cff428d5a1f0f9fa15f9abc94b6d3176f8 100644
+--- a/src/pages/offline.astro
++++ b/src/pages/offline.astro
+@@ -5,11 +5,11 @@ import Layout from '@layouts/Base.astro';
+ ---
+ 
+ <Layout title="You’re offline" description="Check your connection and try again." noindex>
+-	<main class="u-guttered-lg l-stack l-space-m offline">
++	<main class="u-guttered-lg l-column l-space-m offline">
+ 		<h1>You’re offline</h1>
+ 		<p class="u-step-1 u-muted">This page hasn’t been saved on this device yet. Check your connection and try again.</p>
+ 
+-		<section class="saved-pages l-stack l-space-s" aria-labelledby="saved-heading" hidden>
++		<section class="saved-pages l-column l-space-s" aria-labelledby="saved-heading" hidden>
+ 			<h2 id="saved-heading" class="h3">Saved on this device</h2>
+ 			<p>Pages you’ve opened before still work without a connection:</p>
+ 			<ul data-saved-pages></ul>
+diff --git a/src/styles/layouts.scss b/src/styles/layouts.scss
+index a35cc9f0f79f740dc5214b2a9d0f17fc01212b1a..551bd858a8b23f85c8e931cf9ac7930546aaceda 100644
+--- a/src/styles/layouts.scss
++++ b/src/styles/layouts.scss
+@@ -1,5 +1,21 @@
+ @layer layouts {
++  // Puts every child in the same cell, so they lie on top of each other, the last on top.
+   .l-stack {
++    display: grid;
++    grid-template: 1fr / 1fr;
++  }
++
++  .l-stack > *,
++  .l-stack::before,
++  .l-stack::after {
++    grid-area: 1 / 1;
++    // Each child is a layer of its own, so nothing inside one shows through a later one.
++    position: relative;
++    isolation: isolate;
++  }
++
++  // One child below another.
++  .l-column {
+     display: flex;
+     flex-direction: column;
+     justify-content: flex-start;
