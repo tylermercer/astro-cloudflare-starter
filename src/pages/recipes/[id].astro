@@ -15,8 +15,8 @@ const { recipe } = Astro.props as { recipe: Recipe };
 ---
 
 <Layout title={`${recipe.title} (recipe ${recipeNumber(recipe.id)})`} description={`Astroflare upgrade recipe ${recipe.id}.`}>
-	<main class="u-guttered l-stack l-space-l recipe">
-		<header class="l-stack l-space-s">
+	<main class="u-guttered l-column l-space-l recipe">
+		<header class="l-column l-space-s">
 			<p class="eyebrow"><a href="/recipes/">Upgrade recipes</a> · {recipeNumber(recipe.id)}</p>
 			<h1>{recipe.title}</h1>
 			<dl class="meta">
@@ -47,13 +47,13 @@ const { recipe } = Astro.props as { recipe: Recipe };
 			</dl>
 		</header>
 
-		<section class="l-stack l-space-s" aria-labelledby="prompts-heading">
+		<section class="l-column l-space-s" aria-labelledby="prompts-heading">
 			<h2 id="prompts-heading" class="h3">Ask your agent</h2>
 			<p class="u-muted">Copy the prompt that fits your site into your coding agent, from inside the site's repository.</p>
 			<RecipePrompts recipe={recipe} />
 		</section>
 
-		<div class="prose l-stack l-space-s" set:html={recipe.html} />
+		<div class="prose l-column l-space-s" set:html={recipe.html} />
 
 		<p class="u-muted"><a href={recipeSourceUrl(recipe.id)}>View this recipe's source on GitHub</a></p>
 	</main>

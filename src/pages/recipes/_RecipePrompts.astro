@@ -12,12 +12,12 @@ const { recipe } = Astro.props;
 const prompts = recipePrompts(recipe);
 ---
 
-<div class="recipe-prompts l-stack l-space-2xs">
+<div class="recipe-prompts l-column l-space-2xs">
 	{
 		prompts.map(({ label, text }) => (
 			<details>
 				<summary>{label}</summary>
-				<div class="l-stack l-space-2xs body">
+				<div class="l-column l-space-2xs body">
 					<pre><code>{text}</code></pre>
 					<div class="l-cluster l-space-xs">
 						<button type="button" data-variant="secondary" data-copy hidden>

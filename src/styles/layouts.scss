@@ -1,5 +1,21 @@
 @layer layouts {
+  // Puts every child in the same cell, so they lie on top of each other, the last on top.
   .l-stack {
+    display: grid;
+    grid-template: 1fr / 1fr;
+  }
+
+  .l-stack > *,
+  .l-stack::before,
+  .l-stack::after {
+    grid-area: 1 / 1;
+    // Each child is a layer of its own, so nothing inside one shows through a later one.
+    position: relative;
+    isolation: isolate;
+  }
+
+  // One child below another.
+  .l-column {
     display: flex;
     flex-direction: column;
     justify-content: flex-start;

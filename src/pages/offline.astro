@@ -5,11 +5,11 @@ import Layout from '@layouts/Base.astro';
 ---
 
 <Layout title="You’re offline" description="Check your connection and try again." noindex>
-	<main class="u-guttered-lg l-stack l-space-m offline">
+	<main class="u-guttered-lg l-column l-space-m offline">
 		<h1>You’re offline</h1>
 		<p class="u-step-1 u-muted">This page hasn’t been saved on this device yet. Check your connection and try again.</p>
 
-		<section class="saved-pages l-stack l-space-s" aria-labelledby="saved-heading" hidden>
+		<section class="saved-pages l-column l-space-s" aria-labelledby="saved-heading" hidden>
 			<h2 id="saved-heading" class="h3">Saved on this device</h2>
 			<p>Pages you’ve opened before still work without a connection:</p>
 			<ul data-saved-pages></ul>

@@ -20,8 +20,8 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 ---
 
 <Layout title="Sign in" noindex>
-	<main class="u-guttered l-stack l-space-l account">
-		<div class="l-stack l-space-xs">
+	<main class="u-guttered l-column l-space-l account">
+		<div class="l-column l-space-xs">
 			<h1>Sign in</h1>
 			<p class="u-muted">
 				Enter your email address and we'll send you a link to sign in. If you don't have an account
@@ -35,8 +35,8 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 			</p>
 		)}
 
-		<form id="sign-in-form" class="l-stack l-space-s">
-			<div class="l-stack l-space-3xs">
+		<form id="sign-in-form" class="l-column l-space-s">
+			<div class="l-column l-space-3xs">
 				<label for="email">Email address</label>
 				<input
 					type="email"
@@ -58,7 +58,7 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 			<p id="sign-in-status" class="u-step--1" role="status"></p>
 		</form>
 
-		<div id="sign-in-sent" class="u-card l-stack l-space-xs" hidden tabindex="-1">
+		<div id="sign-in-sent" class="u-card l-column l-space-xs" hidden tabindex="-1">
 			<h2 class="u-step-1">Check your email</h2>
 			<p>
 				We sent a sign-in link to <strong id="sent-to" class="u-break-words"></strong>. It works once,

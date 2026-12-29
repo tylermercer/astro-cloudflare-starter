@@ -27,7 +27,7 @@ The template's look follows the visual language its sibling sites share (Innerhe
 
 ## Space and layout
 
-- **Space:** the fluid Utopia space scale (`--space-3xs` to `--space-3xl`). Layout classes (`l-stack`, `l-cluster`, `l-grid`, `l-sidebar`) take their gap from `--l-space`, set with `l-space-*`.
+- **Space:** the fluid Utopia space scale (`--space-3xs` to `--space-3xl`). Layout classes (`l-column`, `l-cluster`, `l-grid`, `l-sidebar`) take their gap from `--l-space`, set with `l-space-*`. `l-stack` has no gap: it puts its children in one grid cell, on top of each other, the last on top.
 - **Width:** content sits in `u-guttered-lg` (90ch); prose stays within about 60ch (`u-guttered`).
 
 ## Components
@@ -35,7 +35,7 @@ The template's look follows the visual language its sibling sites share (Innerhe
 - **Header:** sticky, solid `--gray-1`, with a hairline below; the wordmark (star and site name) on the left and the theme toggle on the right.
 - **Buttons:** `<button>` or `<a role="button">`. Primary: a solid, square block of `--primary-9` with bold text, darkening on hover. Secondary (`data-variant="secondary"`): transparent with a 1px `--primary-11` border and text. Disabled: 70% opacity.
 - **Text fields:** square, with a 1px `--gray-a7` border on `--gray-1`, a 2px `--primary-9` outline on focus, and a `--danger` border once the reader has left the field invalid (`:user-invalid`). Labels are bold and sit above their field. An error message sits under its field, in `--danger` at `--step--1`, and starts with what to do.
-- **Forms:** a single column (`l-stack`), with the submit button below the fields, labeled with what it does ("Email me a sign-in link", "Save name"). Progress and results go in a `role="status"` line under the button.
+- **Forms:** a single column (`l-column`), with the submit button below the fields, labeled with what it does ("Email me a sign-in link", "Save name"). Progress and results go in a `role="status"` line under the button.
 - **Destructive actions** (such as deleting an account): behind a `<details>` with a `--danger` summary under a hairline, and a button filled with `--danger`.
 - **Cards** (`u-card`): a `--gray-2` fill under a 2px `--primary-9` rule.
 - **Blockquotes:** a 2px `--primary-9` rule on the left and a `--primary-2` fill.
