@@ -13,11 +13,12 @@
 # secret in it. .github/workflows/pr-deploy.yml reads the file for the PR's branch, so the slug
 # here must be worked out the same way as there.
 #
-# Each branch has its own file, and every line ends with the branch's name, so parallel PRs don't
-# conflict. Without the names, two PRs that set the same values would: git would see each as
-# renaming the file a merged PR left on main, to two different names. It still can when a path of
-# about 30 characters or more is the same in all three, since git compares long lines in pieces.
-# To resolve that, run this again during the rebase, then `git add -A -- '.env.pr-deploy.*'`.
+# Each branch has its own file, and every line starts with the branch's slug (`:` is a command that
+# does nothing), so parallel PRs don't conflict. Without the slugs, two PRs that set the same values
+# would: git would see each as renaming the file a merged PR left on main, to two different names.
+# The slug comes first because git compares long lines in pieces of 64 characters, so with it at the
+# end, a long path would still make the files look alike. If they ever conflict anyway, run this
+# again during the rebase, then `git add -A -- '.env.pr-deploy.*'`.
 set -euo pipefail
 
 DEMO_PATH="${1:-}"
@@ -56,7 +57,7 @@ SLUG=$(echo "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g; s/--*
 rm -f .env.pr-deploy*
 ENV_FILE=".env.pr-deploy.${SLUG}"
 for pair in "PR_DEPLOY_DEMO_PATH=${DEMO_PATH}" "$@"; do
-  echo "${pair%%=*}='${pair#*=}' # ${BRANCH}"
+  echo ": ${SLUG}; ${pair%%=*}='${pair#*=}'"
 done > "$ENV_FILE"
 echo "Wrote ${ENV_FILE}:"
 cat "$ENV_FILE"

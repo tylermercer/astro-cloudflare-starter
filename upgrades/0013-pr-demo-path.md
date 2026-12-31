@@ -5,7 +5,7 @@ added: 2026-12-03
 requires: [0011-pr-deploy-workflow]
 assumes: [github-actions, pnpm]
 opt-in: false
-revision: 3
+revision: 4
 ---
 
 ## What and why
@@ -14,7 +14,7 @@ A preview URL lands on the home page, but most changes are somewhere else. With 
 
 The file can also set environment variables for that PR's preview: `pnpm set-pr-demo-path /the/page/ IS_PR_DEPLOY=false` builds it as production would be. The workflow loads them before the build and the deploy, over the values it sets itself.
 
-The file is named after the branch, and every line ends with the branch's name in a comment (`PR_DEPLOY_DEMO_PATH='/' # my-branch`), so parallel PRs don't conflict over it. Both are needed: each PR deletes the file the last merged PR left on `main` and adds its own, and if the contents matched, git would read that as two renames of one file, which conflict. The workflow only reads the current branch's file, so a file left on `main` by an earlier PR is ignored. The script deletes other branches' files whenever it runs.
+The file is named after the branch, and every line starts with the branch's slug (`: my-branch; PR_DEPLOY_DEMO_PATH='/'`, where `:` is a command that does nothing), so parallel PRs don't conflict over it. Both are needed: each PR deletes the file the last merged PR left on `main` and adds its own, and if the contents matched, git would read that as two renames of one file, which conflict. The workflow only reads the current branch's file, so a file left on `main` by an earlier PR is ignored. The script deletes other branches' files whenever it runs.
 
 ## Already has it?
 
@@ -29,7 +29,7 @@ The PR deploy comment links to a page other than the root, chosen per PR. Innerh
 ## Steps
 
 1. Copy the script and add the `package.json` script.
-2. In the PR deploy workflow's step that slugifies the branch, read the branch's file and output `demo_path` and, when the file exists, `env_file`, as the template does. The slug has to be worked out exactly as the script does it. The template reads the file with bash's `source`, which handles its quotes and comments; anything else that reads it has to strip the comment from the end of each line.
+2. In the PR deploy workflow's step that slugifies the branch, read the branch's file and output `demo_path` and, when the file exists, `env_file`, as the template does. The slug has to be worked out exactly as the script does it. The template reads the file with bash's `source`, which handles its quotes and skips the slugs; anything else that reads it has to strip the `: <slug>; ` from the start of each line.
 3. In the build step and the deploy step, pass that output as `PR_ENV_FILE` in the step's `env`, and `source` the file between `set -a` and `set +a` before the step's other commands. The step's own `env` can't do this, since the names aren't known in advance.
 4. Make sure the preview URL output has no trailing slash, and make the comment's preview link the URL followed by `demo_path`, in one "Preview" row (when `demo_path` is empty, that's the home page). Don't keep a separate row for the root.
 5. If the site has Innerhelm's version, remove the `falti/dotenv-action` step and the old `env_file` logic.
@@ -45,7 +45,7 @@ The PR deploy comment links to a page other than the root, chosen per PR. Innerh
 
 ## Check
 
-On a branch, `pnpm set-pr-demo-path about` fails with a usage message, and `pnpm set-pr-demo-path /about/` writes `.env.pr-deploy.<branch-slug>`, with one line: `PR_DEPLOY_DEMO_PATH='/about/' # <branch>`. `pnpm set-pr-demo-path /about/ FOO` fails and leaves the file as it was, and `pnpm set-pr-demo-path /about/ IS_PR_DEPLOY=false` adds a second line, `IS_PR_DEPLOY='false' # <branch>`. With that file, the workflow's "Extract variables" lines, run in bash on that branch (with `BRANCH` set to its name and `GITHUB_OUTPUT` to a temporary file), output `demo_path=/about/`, without the quotes or the comment, and `env_file` with the file's name; and `(set -a; source ./.env.pr-deploy.<branch-slug>; env | grep IS_PR_DEPLOY)` prints `IS_PR_DEPLOY=false`. Both `grep -c 'outputs.env_file' .github/workflows/pr-deploy.yml` and `grep -cF 'source "./$PR_ENV_FILE"' .github/workflows/pr-deploy.yml` print 2, for the build and deploy steps (without `PR_ENV_FILE` in a step's `env`, its variables are skipped with no message). Delete the file afterwards unless the PR wants it. On the next pull request, the comment's "Preview" row links to the page, and with no file for the branch, to the home page.
+On a branch, `pnpm set-pr-demo-path about` fails with a usage message, and `pnpm set-pr-demo-path /about/` writes `.env.pr-deploy.<branch-slug>`, with one line: `: <branch-slug>; PR_DEPLOY_DEMO_PATH='/about/'`. `pnpm set-pr-demo-path /about/ FOO` fails and leaves the file as it was, and `pnpm set-pr-demo-path /about/ IS_PR_DEPLOY=false` adds a second line, `: <branch-slug>; IS_PR_DEPLOY='false'`. With that file, the workflow's "Extract variables" lines, run in bash on that branch (with `BRANCH` set to its name and `GITHUB_OUTPUT` to a temporary file), output `demo_path=/about/`, without the quotes or the slug, and `env_file` with the file's name; and `(set -a; source ./.env.pr-deploy.<branch-slug>; env | grep IS_PR_DEPLOY)` prints `IS_PR_DEPLOY=false`. Both `grep -c 'outputs.env_file' .github/workflows/pr-deploy.yml` and `grep -cF 'source "./$PR_ENV_FILE"' .github/workflows/pr-deploy.yml` print 2, for the build and deploy steps (without `PR_ENV_FILE` in a step's `env`, its variables are skipped with no message). Delete the file afterwards unless the PR wants it. On the next pull request, the comment's "Preview" row links to the page, and with no file for the branch, to the home page.
 
 ## AGENTS.md
 
@@ -54,7 +54,7 @@ Add a section:
 ```markdown
 ## PR Deploy Demo Path
 
-Before opening a pull request, run `pnpm set-pr-demo-path <path>` and commit the file it writes, so the PR's deploy comment links to the page that best shows the change. `<path>` must be a real page on the site that starts with `/`, such as `/` or `/posts/my-post/`. The file is named after the branch, and each line ends with the branch's name, so parallel PRs don't conflict over it: write it with the script, not by hand. (They still can when a path of about 30 characters or more is the same in both PRs and in the file on `main`. If a rebase stops on these files, run the script again with the same arguments, then `git add -A -- '.env.pr-deploy.*'` and `git rebase --continue`.) The script deletes the other branches' files, so a PR stacked on another one deletes that one's file; that's harmless as long as the lower PR merges first.
+Before opening a pull request, run `pnpm set-pr-demo-path <path>` and commit the file it writes, so the PR's deploy comment links to the page that best shows the change. `<path>` must be a real page on the site that starts with `/`, such as `/` or `/posts/my-post/`. The file is named after the branch, and each line starts with the branch's slug, so parallel PRs don't conflict over it: write it with the script, not by hand. (If a rebase ever stops on these files, run the script again with the same arguments, then `git add -A -- '.env.pr-deploy.*'` and `git rebase --continue`.) The script deletes the other branches' files, so a PR stacked on another one deletes that one's file; that's harmless as long as the lower PR merges first.
 
 To set environment variables for the PR's preview too, add them after the path: `pnpm set-pr-demo-path / IS_PR_DEPLOY=false` builds the preview as production would be, with `staging` features off. They apply to that branch's build and deployed Worker, over the values CI sets, and not to its type check or tests, or to other branches once the file is merged. A variable has to be declared in `.env.schema` for the site to read it. The file is committed, so never put a secret in it.
 ```
@@ -79,3 +79,11 @@ To catch up, apply `0013-pr-demo-path.r3`, or by hand: replace `scripts/set-pr-d
 A site with the recipe `applied-differently` needs the comment at the end of every line its script writes (variables too: PRs that set the same ones would match again), and whatever reads the file has to strip it: `source` does, but check any other parser (such as `falti/dotenv-action`), or read the path with `source` as the template does. Innerhelm's form already sets variables, for its build only; that can stay as it is.
 
 In the site's AGENTS.md, replace the "PR Deploy Demo Path" section with the one above, adapted as Adapting it says.
+
+### Revision 4 (2026-12-30)
+
+**Parallel PRs with the same long demo path no longer conflict.** Revision 3 put the branch's name at the end of each line, but git compares long lines in pieces of 64 characters, so when the path was about 30 characters or longer, the first piece matched in every PR's file. Now each line starts with the branch's slug instead: `: my-branch; PR_DEPLOY_DEMO_PATH='/'`. The `:` is a shell command that does nothing, so `source` reads the file as before. It's the slug rather than the branch's name because a name can have characters that bash treats specially. Only a much longer path (over about 110 characters) can still conflict.
+
+To catch up, apply `0013-pr-demo-path.r4`, or by hand: replace `scripts/set-pr-demo-path.sh` with the template's. A site that has changed the script needs only its new `echo` line, which writes each line of the file, and the comment above it. The workflow doesn't have to change as long as it reads the file with `source`, which handles both formats; anything else that reads the file has to strip the slug from the start of each line instead of the comment from the end. A file on `main` in the old format doesn't need changing, and neither do open PRs, unless one conflicts: run the script again on that one.
+
+In the site's AGENTS.md, update the "PR Deploy Demo Path" section: each line now starts with the branch's slug, and the sentence in parentheses about conflicts is shorter.
